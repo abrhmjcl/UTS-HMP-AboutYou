@@ -1,117 +1,94 @@
-﻿import { Injectable} from "@angular/core";
+﻿import { Injectable } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable } from 'rxjs';
 import { CartItem } from '../models/cart-item.model';
-import { Transaction } from '../models/transaction.model';
+import { Customer, Transaction, TransactionItem } from '../models/transaction.model';
 
 @Injectable({
     providedIn: 'root'
 })
 export class TransactionService {
-    private static transactions: Transaction[] = [];
-    private static nextId = 1;
+    private baseUrl = 'https://ubaya.fun/hybrid/160424126/simobile/';
 
-    constructor() {}
+    constructor(private http: HttpClient) { }
 
-
-    getAllTransactions(): Transaction[] {
-        return TransactionService.transactions;
+    getAllTransactions(): Observable<Transaction[]> {
+        return this.http.get<Transaction[]>(this.baseUrl + 'transactions.php');
     }
 
-    getTransactionsById(id: number): Transaction | undefined {
-        for (let i = 0; i < TransactionService.transactions.length; i++) {
-            if (TransactionService.transactions[i].id === id) {
-                return TransactionService.transactions[i];
-            }
-        }
-        return undefined;
+    getTransactionById(id: number): Observable<Transaction> {
+        return this.http.get<Transaction>(this.baseUrl + 'transaction_detail.php?id=' + id);
     }
 
-    getTodayTransactions(): Transaction[] {
+    createTransaction(
+        customer: Customer,
+        cartItems: CartItem[],
+        totalAmount: number,
+        paymentStatus: string = 'PAID'
+    ): Observable<any> {
+        const itemsPayload: TransactionItem[] = cartItems.map(item => ({
+            productId: item.product.id,
+            name: item.product.name,
+            qty: item.quantity,
+            price: item.product.sellingPrice,
+            subtotal: item.subtotal
+        }));
+
+        const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+        const body = new URLSearchParams();
+        body.set('customerId', customer.id.toString());
+        body.set('customerName', customer.name);
+        body.set('customerPhone', customer.phone);
+        body.set('customerAddress', customer.address);
+        body.set('items', JSON.stringify(itemsPayload));
+        body.set('totalAmount', totalAmount.toString());
+        body.set('paymentStatus', paymentStatus);
+
+        return this.http.post(this.baseUrl + 'new_transaction.php', body.toString(), { headers });
+    }
+
+    getTodayTransactionsFromList(transactions: Transaction[]): Transaction[] {
         const today = new Date();
-        const result: Transaction[] = [];
-        for (let i = 0; i < TransactionService.transactions.length; i++) {
-            const t = TransactionService.transactions[i];
-            const tDate = new Date(t.date);
-            if (tDate.getFullYear() === today.getFullYear() &&
+        return transactions.filter(t => {
+            const tDate = new Date(t.timestamp);
+            return tDate.getFullYear() === today.getFullYear() &&
                 tDate.getMonth() === today.getMonth() &&
-                tDate.getDate() === today.getDate()) {
-                result.push(t);
-            }
-        }
-        return result;
+                tDate.getDate() === today.getDate();
+        });
     }
 
-    getTodayTotalSales(): number {
-        const todayTxs = this.getTodayTransactions();
-        let total = 0;
-        for (let i = 0; i < todayTxs.length; i++) {
-            total += todayTxs[i].totalAmount;
-        }
-        return total;
+    getTodayTotalSalesFromList(transactions: Transaction[]): number {
+        return this.getTodayTransactionsFromList(transactions).reduce(
+            (total, t) => total + t.totalAmount, 0
+        );
     }
 
-    getTodayTransactionCount(): number {
-        return this.getTodayTransactions().length;
-    }
-
-
-    getBestSellingProductToday(): { productName: string; quantity: number} {
-        const todayTransactions = this.getTodayTransactions();
-
+    getBestSellingProductTodayFromList(transactions: Transaction[]): { productName: string; quantity: number } | null {
+        const todayTransactions = this.getTodayTransactionsFromList(transactions);
         if (todayTransactions.length === 0) {
-            return { productName: '-', quantity: 0 };
+            return null;
         }
 
-        const productSales: any = {};
-
-        for (let i = 0; i < todayTransactions.length; i++) {
-            const transaction = todayTransactions[i];
-            for (let j = 0; j < transaction.items.length; j++) {
-                const item = transaction.items[j];
-                const name = item.product.name;
-                if (productSales[name]) {
-                    productSales[name] += item.quantity;
+        const productSales: { [key: string]: number } = {};
+        for (const transaction of todayTransactions) {
+            for (const item of transaction.items) {
+                if (productSales[item.name]) {
+                    productSales[item.name] += item.qty;
                 } else {
-                    productSales[name] = item.quantity;
+                    productSales[item.name] = item.qty;
                 }
             }
         }
 
         let bestProduct = '';
         let maxQuantity = 0;
-
-        const keys = Object.keys(productSales);
-        for (let i = 0; i < keys.length; i++) {
-            const name = keys[i];
-            if (productSales[name] > maxQuantity) {
-                maxQuantity = productSales[name];
+        for (const [name, qty] of Object.entries(productSales)) {
+            if (qty > maxQuantity) {
+                maxQuantity = qty;
                 bestProduct = name;
             }
         }
 
-        if (bestProduct === '') {
-            return { productName: '-', quantity: 0 };
-        }
-
-        return { productName: bestProduct, quantity: maxQuantity };
-    }
-
-    createTransaction(items: CartItem[], totalAmount: number): Transaction {
-        const clonedItems: CartItem[] = [];
-        for (let i = 0; i < items.length; i++) {
-            clonedItems.push({
-                product: items[i].product,
-                quantity: items[i].quantity,
-                subtotal: (items[i].product.sellingPrice * items[i].quantity)
-            });
-        }
-
-        const transaction: Transaction = {
-            id : TransactionService.nextId++,
-            date: new Date(),
-            items: clonedItems,
-            totalAmount: totalAmount
-        };
-        TransactionService.transactions.push(transaction);
-        return transaction;
+        return bestProduct ? { productName: bestProduct, quantity: maxQuantity } : null;
     }
 }

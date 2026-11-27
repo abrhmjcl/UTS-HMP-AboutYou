@@ -26,7 +26,7 @@ export class DashboardPage {
   ionViewWillEnter() {
     this.refreshData();
   }
-
+    
   refreshData() {
     this.totalProducts = this.productService.getTotalProductCount();
     this.todaySales = this.transactionService.getTodayTotalSales();
