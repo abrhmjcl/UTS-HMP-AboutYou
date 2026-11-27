@@ -1,4 +1,5 @@
-﻿import { Component } from '@angular/core';
+﻿import { Component, OnInit, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+import { LoadingController, ToastController } from '@ionic/angular/lazy';
 import { TransactionService } from '../../services/transaction.service';
 import { Transaction } from '../../models/transaction.model';
 
@@ -6,22 +7,54 @@ import { Transaction } from '../../models/transaction.model';
   selector: 'app-transaction-history',
   templateUrl: './transaction-history.page.html',
   styleUrls: ['./transaction-history.page.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class TransactionHistoryPage {
+export class TransactionHistoryPage implements OnInit {
   transactions: Transaction[] = [];
 
-  constructor(private transactionService: TransactionService) { }
+  constructor(
+    private transactionService: TransactionService,
+    private loadingCtrl: LoadingController,
+    private toastCtrl: ToastController,
+    private cdr: ChangeDetectorRef
+  ) { }
+
+  ngOnInit() {
+    this.loadTransactions();
+  }
 
   ionViewWillEnter() {
-    this.refreshData();
+    this.loadTransactions();
   }
 
-  refreshData() {
-    this.transactions = this.transactionService.getAllTransactions();
-  }
+  async loadTransactions() {
+    const loading = await this.loadingCtrl.create({
+      message: 'Memuat riwayat transaksi...',
+      spinner: 'circles'
+    });
+    await loading.present();
 
-  trackByTxId(index: number, tx: Transaction) {
-    return tx.id;
+    this.transactionService.getAllTransactions().subscribe({
+      next: async (data) => {
+        this.transactions = data || [];
+        await loading.dismiss();
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+      },
+      error: async (err) => {
+        console.error(err);
+        await loading.dismiss();
+        const toast = await this.toastCtrl.create({
+          message: 'Gagal memuat transaksi dari server.',
+          duration: 3000,
+          color: 'danger',
+          position: 'top'
+        });
+        await toast.present();
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+      }
+    });
   }
 }
