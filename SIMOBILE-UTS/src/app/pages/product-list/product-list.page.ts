@@ -1,15 +1,15 @@
-﻿import { Component, OnInit } from '@angular/core';
+﻿import { Component, OnInit, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { ProductService } from '../../services/product.service';
 import { CartService } from '../../services/cart.service';
 import { Product } from '../../models/product.model';
-import { AnimationController } from '@ionic/angular/lazy';
-import { fadeInProductsAnimation } from '../../animations/product-fade-in.animation';
+import { AnimationController, LoadingController, ToastController } from '@ionic/angular/lazy';
 
 @Component({
   selector: 'app-product-list',
   templateUrl: './product-list.page.html',
   styleUrls: ['./product-list.page.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class ProductListPage implements OnInit {
@@ -22,7 +22,9 @@ export class ProductListPage implements OnInit {
     private cartService: CartService,
     private router: Router,
     private animationCtrl: AnimationController,
-    
+    private loadingCtrl: LoadingController,
+    private toastCtrl: ToastController,
+    private cdr: ChangeDetectorRef
   ) { }
 
   ngOnInit() {
@@ -30,66 +32,67 @@ export class ProductListPage implements OnInit {
   }
 
   ionViewWillEnter() {
-    this.refreshData();
-  }
-
-  refreshData() {
     this.loadProducts();
-    this.filterProducts();
   }
 
-  loadProducts() {
-    this.products = this.productService.getAllProducts();
-    this.filteredProducts = [];
-    for (let i = 0; i < this.products.length; i++) {
-      this.filteredProducts.push(this.products[i]);
-    }
+  async loadProducts() {
+    const loading = await this.loadingCtrl.create({
+      message: 'Memuat katalog produk...',
+      spinner: 'circles'
+    });
+    await loading.present();
+
+    this.productService.getAllProducts().subscribe({
+      next: async (data) => {
+        this.products = data || [];
+        this.filterProducts();
+        await loading.dismiss();
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+        this.fadeInProducts();
+      },
+      error: async (err) => {
+        console.error(err);
+        await loading.dismiss();
+        const toast = await this.toastCtrl.create({
+          message: 'Gagal mengambil produk dari server.',
+          duration: 3000,
+          color: 'danger',
+          position: 'top'
+        });
+        await toast.present();
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   filterProducts() {
     if (!this.searchTerm || this.searchTerm.trim() === '') {
-      this.filteredProducts = [];
-      for (let i = 0; i < this.products.length; i++) {
-        this.filteredProducts.push(this.products[i]);
-      }
+      this.filteredProducts = [...this.products];
     } else {
       const term = this.searchTerm.toLowerCase();
-      this.filteredProducts = [];
-      for (let i = 0; i < this.products.length; i++) {
-        const p = this.products[i];
-        if (p.name.toLowerCase().includes(term) || p.category.toLowerCase().includes(term)) {
-          this.filteredProducts.push(p);
-        }
-      }
+      this.filteredProducts = this.products.filter(p =>
+        p.name.toLowerCase().includes(term) ||
+        p.category.toLowerCase().includes(term)
+      );
     }
   }
 
-  isToastOpen = false;
-  toastMessage = '';
-  toastColor = '';
-  toastClass = '';
-
-  handleAddToCart(product: Product) {
-    const success = this.cartService.addToCart(product);
-    
-    if (success) {
-      this.toastMessage = `${product.name} ditambahkan ke keranjang`;
-      this.toastColor = '';
-      this.toastClass = 'white-toast';
-      this.isToastOpen = true;
-    } else {
-      this.toastMessage = `Stok ${product.name} tidak mencukupi`;
-      this.toastColor = 'danger';
-      this.toastClass = '';
-      this.isToastOpen = true;
-    }
+  async handleAddToCart(product: Product) {
+    this.cartService.addToCart(product);
+    const toast = await this.toastCtrl.create({
+      message: `${product.name} ditambahkan ke keranjang`,
+      duration: 2000,
+      color: 'success',
+      position: 'top'
+    });
+    await toast.present();
   }
 
   handleViewDetail(productId: number) {
     this.router.navigate(['/tabs/product-detail', productId]);
   }
-
-
 
   fadeInProducts() {
     const cards = document.querySelectorAll('.product-card');
@@ -105,9 +108,5 @@ export class ProductListPage implements OnInit {
         ]);
       anim.play();
     });
-  }
-
-  ionViewDidEnter() {
-    this.fadeInProducts();
   }
 }

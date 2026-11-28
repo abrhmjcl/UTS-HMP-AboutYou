@@ -4,9 +4,12 @@
       <ion-back-button defaultHref="/tabs/products"></ion-back-button>
     </ion-buttons>
     <ion-title>Detail Produk</ion-title>
-    <ion-buttons slot="end">
+    <ion-buttons slot="end" *ngIf="product">
       <ion-button (click)="editProduct()">
         <ion-icon name="create-outline"></ion-icon>
+      </ion-button>
+      <ion-button color="danger" (click)="confirmDelete()">
+        <ion-icon name="trash-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -14,18 +17,17 @@
 
 <ion-content class="ion-padding" *ngIf="product">
   <div class="product-image-container">
-    <img [src]="product.imageUrl || 'assets/images/default-product.png'" 
-     (error)="onImageError($event)"
-     alt="{{ product.name }}" class="product-image">
+    <img [src]="product.imageUrl || 'assets/images/default-product.png'" (error)="onImageError($event)"
+      alt="{{ product.name }}" class="product-image">
   </div>
-  
+
   <div class="product-header">
     <ion-chip color="tertiary">
       <ion-label>{{ product.category }}</ion-label>
     </ion-chip>
     <h2>{{ product.name }}</h2>
   </div>
-  
+
   <ion-card class="ion-margin-top">
     <ion-card-header>
       <ion-card-subtitle>Informasi Harga & Stok</ion-card-subtitle>
@@ -53,7 +55,7 @@
       </ion-list>
     </ion-card-content>
   </ion-card>
-  
+
   <ion-card class="ion-margin-top">
     <ion-card-header>
       <ion-card-subtitle>Deskripsi Produk</ion-card-subtitle>
@@ -80,12 +82,6 @@
     </ion-button>
   </ion-toolbar>
 
-  <ion-toast
-    [isOpen]="isToastOpen"
-    [message]="toastMessage"
-    [duration]="2000"
-    color="danger"
-    position="top"
-    (didDismiss)="isToastOpen = false"
-  ></ion-toast>
+  <ion-toast [isOpen]="isToastOpen" [message]="toastMessage" [duration]="2000" color="danger" position="top"
+    (didDismiss)="isToastOpen = false"></ion-toast>
 </ion-footer>
