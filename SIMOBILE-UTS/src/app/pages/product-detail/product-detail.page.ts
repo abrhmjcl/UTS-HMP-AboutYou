@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlertController, LoadingController, ToastController } from '@ionic/angular/lazy';
 import { ProductService } from '../../services/product.service';
@@ -12,7 +12,7 @@ import { Product } from '../../models/product.model';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class ProductDetailPage implements OnInit {
+export class ProductDetailPage {
   product: Product | undefined;
   profit: number = 0;
 
@@ -26,13 +26,6 @@ export class ProductDetailPage implements OnInit {
     private toastCtrl: ToastController,
     private cdr: ChangeDetectorRef
   ) { }
-
-  ngOnInit() {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    if (idParam) {
-      this.loadProduct(parseInt(idParam, 10));
-    }
-  }
 
   ionViewWillEnter() {
     const idParam = this.route.snapshot.paramMap.get('id');
@@ -60,6 +53,7 @@ export class ProductDetailPage implements OnInit {
       },
       error: async (err) => {
         console.error(err);
+        this.product = undefined;
         await loading.dismiss();
         const toast = await this.toastCtrl.create({
           message: 'Gagal memuat detail produk.',
@@ -74,10 +68,20 @@ export class ProductDetailPage implements OnInit {
     });
   }
 
-  addToCart() {
+  async addToCart() {
     if (this.product && this.product.stock > 0) {
-      this.cartService.addToCart(this.product);
-      this.router.navigate(['/cart']);
+      const added = this.cartService.addToCart(this.product);
+      if (added) {
+        this.router.navigate(['/cart']);
+      } else {
+        const toast = await this.toastCtrl.create({
+          message: 'Jumlah di keranjang sudah mencapai batas stok yang tersedia!',
+          duration: 2500,
+          color: 'danger',
+          position: 'top'
+        });
+        await toast.present();
+      }
     }
   }
 

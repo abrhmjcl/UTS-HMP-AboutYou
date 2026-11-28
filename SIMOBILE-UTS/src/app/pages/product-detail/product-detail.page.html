@@ -76,12 +76,9 @@
 
 <ion-footer *ngIf="product">
   <ion-toolbar class="ion-padding-horizontal">
-    <ion-button expand="block" color="primary" (click)="addToCart($event)" [disabled]="product.stock === 0">
+    <ion-button expand="block" color="primary" (click)="addToCart()" [disabled]="product.stock === 0">
       <ion-icon name="cart-outline" slot="start"></ion-icon>
       Tambah ke Keranjang
     </ion-button>
   </ion-toolbar>
-
-  <ion-toast [isOpen]="isToastOpen" [message]="toastMessage" [duration]="2000" color="danger" position="top"
-    (didDismiss)="isToastOpen = false"></ion-toast>
 </ion-footer>

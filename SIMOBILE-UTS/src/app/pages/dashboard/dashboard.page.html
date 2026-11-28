@@ -5,7 +5,7 @@
     </ion-buttons>
     <ion-title>Dashboard</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="refreshData()">
+      <ion-button (click)="loadData()">
         <ion-icon name="refresh-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
@@ -13,14 +13,14 @@
 </ion-header>
 
 <ion-content>
-  <ion-refresher slot="fixed" (ionRefresh)="refreshData(); $event.target.complete()">
+  <ion-refresher slot="fixed" (ionRefresh)="loadData($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
   <ion-card color="primary" class="ion-margin">
     <ion-card-header>
       <ion-card-title>Selamat Datang!</ion-card-title>
-      <ion-card-subtitle class="ion-text-capitalize">Toko Makmur Jaya</ion-card-subtitle>
+      <ion-card-subtitle class="ion-text-capitalize">Toko Bu Marni</ion-card-subtitle>
     </ion-card-header>
     <ion-card-content>
       Kelola toko Anda dengan mudah menggunakan SIMOBILE.
@@ -53,7 +53,7 @@
         <ion-card>
           <ion-card-content class="ion-text-center">
             <ion-icon name="cash-outline" color="success" size="large"></ion-icon>
-            <h2>Rp {{ todaySales | number }}</h2>
+            <h2>Rp {{ totalSales | number }}</h2>
             <p>Total Penjualan</p>
           </ion-card-content>
         </ion-card>
@@ -62,8 +62,9 @@
         <ion-card>
           <ion-card-content class="ion-text-center">
             <ion-icon name="trophy-outline" color="warning" size="large"></ion-icon>
-            <h2>{{ bestSellingProduct.productName }}</h2>
-            <p>Produk Terlaris ({{ bestSellingProduct.quantity }} terjual)</p>
+            <h2 *ngIf="bestSelling">{{ bestSelling.productName }}</h2>
+            <h2 *ngIf="!bestSelling">-</h2>
+            <p>Produk Terlaris<span *ngIf="bestSelling"> ({{ bestSelling.quantity }} terjual)</span></p>
           </ion-card-content>
         </ion-card>
       </ion-col>
