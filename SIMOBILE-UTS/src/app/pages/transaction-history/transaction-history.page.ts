@@ -1,4 +1,4 @@
-﻿import { Component, OnInit, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+﻿import { Component, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { LoadingController, ToastController } from '@ionic/angular/lazy';
 import { TransactionService } from '../../services/transaction.service';
 import { Transaction } from '../../models/transaction.model';
@@ -10,7 +10,7 @@ import { Transaction } from '../../models/transaction.model';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class TransactionHistoryPage implements OnInit {
+export class TransactionHistoryPage {
   transactions: Transaction[] = [];
 
   constructor(
@@ -19,10 +19,6 @@ export class TransactionHistoryPage implements OnInit {
     private toastCtrl: ToastController,
     private cdr: ChangeDetectorRef
   ) { }
-
-  ngOnInit() {
-    this.loadTransactions();
-  }
 
   ionViewWillEnter() {
     this.loadTransactions();

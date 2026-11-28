@@ -39,18 +39,26 @@ export class ProductFormPage implements OnInit {
       imageUrl: ['']
     });
 
-    const routeId = this.route.snapshot.paramMap.get('id');
-    if (routeId) {
-      this.isEditMode = true;
-      this.productIdToEdit = parseInt(routeId, 10);
-      this.loadProductForEdit(this.productIdToEdit);
-    }
-
     this.route.queryParams.subscribe(params => {
-      if (params['id']) {
+      const idParam = params['id'] || this.route.snapshot.paramMap.get('id');
+      if (idParam) {
         this.isEditMode = true;
-        this.productIdToEdit = parseInt(params['id'], 10);
+        this.productIdToEdit = parseInt(idParam, 10);
         this.loadProductForEdit(this.productIdToEdit);
+      } else {
+        this.isEditMode = false;
+        this.productIdToEdit = null;
+        this.productForm.reset({
+          name: '',
+          category: '',
+          description: '',
+          purchasePrice: '',
+          sellingPrice: '',
+          stock: '',
+          imageUrl: ''
+        });
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       }
     });
   }
@@ -93,6 +101,8 @@ export class ProductFormPage implements OnInit {
           position: 'top'
         });
         await toast.present();
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       }
     });
   }

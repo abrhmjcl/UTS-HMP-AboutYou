@@ -64,3 +64,12 @@
     </ion-card-content>
   </ion-card>
 </ion-content>
+<ion-content *ngIf="!transaction" class="ion-padding ion-text-center">
+  <div style="margin-top: 25vh;">
+    <ion-icon name="alert-circle-outline" style="font-size: 64px;" color="danger"></ion-icon>
+    <h3>Transaksi tidak ditemukan!</h3>
+    <ion-button routerLink="/tabs/transactions" color="primary" class="ion-margin-top">
+      Kembali
+    </ion-button>
+  </div>
+</ion-content>

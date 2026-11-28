@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController, LoadingController, ToastController } from '@ionic/angular/lazy';
 import { CartService } from '../../services/cart.service';
@@ -13,7 +13,7 @@ import { Customer } from '../../models/transaction.model';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class CartPage implements OnInit {
+export class CartPage {
   cartItems: CartItem[] = [];
   cartTotal: number = 0;
 
@@ -27,12 +27,12 @@ export class CartPage implements OnInit {
     private cdr: ChangeDetectorRef
   ) { }
 
-  ngOnInit() {
+  ionViewWillEnter() {
     this.loadCart();
   }
 
-  ionViewWillEnter() {
-    this.loadCart();
+  trackByItemId(index: number, item: CartItem): number {
+    return item.product.id;
   }
 
   loadCart() {
@@ -42,10 +42,19 @@ export class CartPage implements OnInit {
     this.cdr.detectChanges();
   }
 
-  increaseQty(productId: number) {
+  async increaseQty(productId: number) {
     const item = this.cartItems.find(i => i.product.id === productId);
     if (item) {
-      this.cartService.updateQuantity(productId, item.quantity + 1);
+      const updated = this.cartService.updateQuantity(productId, item.quantity + 1);
+      if (!updated) {
+        const toast = await this.toastCtrl.create({
+          message: `Stok ${item.product.name} hanya tersisa ${item.product.stock}!`,
+          duration: 2000,
+          color: 'danger',
+          position: 'top'
+        });
+        await toast.present();
+      }
       this.loadCart();
     }
   }
@@ -64,6 +73,7 @@ export class CartPage implements OnInit {
   }
 
   async confirmCheckout() {
+    if (this.cartItems.length === 0) return;
     const alert = await this.alertController.create({
       header: 'Konfirmasi Checkout',
       message: `Total belanja Anda Rp ${this.cartTotal.toLocaleString('id-ID')}. Lanjutkan?`,
@@ -82,6 +92,8 @@ export class CartPage implements OnInit {
   }
 
   async processCheckout() {
+    if (this.cartItems.length === 0) return;
+
     const loading = await this.loadingCtrl.create({
       message: 'Memproses transaksi ke server...',
       spinner: 'circles'
