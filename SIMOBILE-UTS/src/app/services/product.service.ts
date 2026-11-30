@@ -3,6 +3,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Product } from '../models/product.model';
 
+
 @Injectable({
     providedIn: 'root'
 })
@@ -54,5 +55,20 @@ export class ProductService {
         body.set('id', id.toString());
 
         return this.http.post(this.baseUrl + 'delete_product.php', body.toString(), { headers });
+    }
+
+    uploadImage(imageName: string, base64Data: string): Observable<any> {
+        const headers = new HttpHeaders({
+            'Content-Type': 'application/x-www-form-urlencoded'
+        });
+        const body = new URLSearchParams();
+        body.set('name', imageName);
+        body.set('base64', base64Data);
+
+        return this.http.post<any>(
+            this.baseUrl + 'upload_image.php',
+            body.toString(),
+            { headers }
+        );
     }
 }

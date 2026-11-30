@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { AlertController } from '@ionic/angular/lazy';
+import { defineCustomElements } from '@ionic/pwa-elements/loader';
 
 @Component({
   selector: 'app-root',
@@ -10,6 +11,7 @@ import { AlertController } from '@ionic/angular/lazy';
 export class AppComponent {
   constructor(private alertController: AlertController) {
     document.body.classList.add('dark');
+    defineCustomElements(window);
   }
 
   async logout() {

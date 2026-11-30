@@ -15,7 +15,8 @@
         <ion-label position="stacked">Nama Produk <span class="text-danger">*</span></ion-label>
         <ion-input formControlName="name" placeholder="Misal: Beras Premium 5kg" type="text"></ion-input>
       </ion-item>
-      <ion-note color="danger" class="ion-padding-start" *ngIf="productForm.get('name')?.invalid && productForm.get('name')?.touched">
+      <ion-note color="danger" class="ion-padding-start"
+        *ngIf="productForm.get('name')?.invalid && productForm.get('name')?.touched">
         Nama produk wajib diisi.
       </ion-note>
 
@@ -25,7 +26,8 @@
           <ion-select-option *ngFor="let cat of categories" [value]="cat">{{ cat }}</ion-select-option>
         </ion-select>
       </ion-item>
-      <ion-note color="danger" class="ion-padding-start" *ngIf="productForm.get('category')?.invalid && productForm.get('category')?.touched">
+      <ion-note color="danger" class="ion-padding-start"
+        *ngIf="productForm.get('category')?.invalid && productForm.get('category')?.touched">
         Kategori wajib dipilih.
       </ion-note>
 
@@ -33,7 +35,8 @@
         <ion-label position="stacked">Harga Beli (Rp) <span class="text-danger">*</span></ion-label>
         <ion-input formControlName="purchasePrice" type="number" placeholder="0"></ion-input>
       </ion-item>
-      <ion-note color="danger" class="ion-padding-start" *ngIf="productForm.get('purchasePrice')?.invalid && productForm.get('purchasePrice')?.touched">
+      <ion-note color="danger" class="ion-padding-start"
+        *ngIf="productForm.get('purchasePrice')?.invalid && productForm.get('purchasePrice')?.touched">
         Harga beli wajib diisi dan harus lebih dari 0.
       </ion-note>
 
@@ -41,7 +44,8 @@
         <ion-label position="stacked">Harga Jual (Rp) <span class="text-danger">*</span></ion-label>
         <ion-input formControlName="sellingPrice" type="number" placeholder="0"></ion-input>
       </ion-item>
-      <ion-note color="danger" class="ion-padding-start" *ngIf="productForm.get('sellingPrice')?.invalid && productForm.get('sellingPrice')?.touched">
+      <ion-note color="danger" class="ion-padding-start"
+        *ngIf="productForm.get('sellingPrice')?.invalid && productForm.get('sellingPrice')?.touched">
         Harga jual wajib diisi dan harus lebih dari 0.
       </ion-note>
 
@@ -49,24 +53,50 @@
         <ion-label position="stacked">Jumlah Stok <span class="text-danger">*</span></ion-label>
         <ion-input formControlName="stock" type="number" placeholder="0"></ion-input>
       </ion-item>
-      <ion-note color="danger" class="ion-padding-start" *ngIf="productForm.get('stock')?.invalid && productForm.get('stock')?.touched">
+      <ion-note color="danger" class="ion-padding-start"
+        *ngIf="productForm.get('stock')?.invalid && productForm.get('stock')?.touched">
         Stok wajib diisi dan tidak boleh negatif.
       </ion-note>
 
       <ion-item>
         <ion-label position="stacked">Deskripsi Singkat</ion-label>
-        <ion-textarea formControlName="description" placeholder="Penjelasan tentang produk..." [autoGrow]="true"></ion-textarea>
+        <ion-textarea formControlName="description" placeholder="Penjelasan tentang produk..."
+          [autoGrow]="true"></ion-textarea>
+      </ion-item>
+
+      <ion-item lines="none" class="ion-margin-top">
+        <ion-label position="stacked">Foto Produk</ion-label>
+        <div class="ion-padding-vertical" style="width: 100%;">
+          <ion-button expand="block" fill="outline" color="secondary" [disabled]="isUploadingImage"
+            (click)="selectProductPhoto()">
+            <ion-icon name="camera-outline" slot="start"></ion-icon>
+            {{ isUploadingImage ? 'Mengunggah Foto...' : 'Ambil Foto / Pilih dari Galeri' }}
+          </ion-button>
+
+          <div *ngIf="selectedPhotoPreview || productForm.get('imageUrl')?.value"
+            class="ion-margin-top ion-text-center">
+            <img [src]="selectedPhotoPreview || productForm.get('imageUrl')?.value" alt="Preview Produk"
+              style="max-height: 200px; width: auto; border-radius: 10px; border: 1px solid #ddd; object-fit: cover;" />
+            <div>
+              <ion-button fill="clear" size="small" color="danger" (click)="clearPhoto()">
+                <ion-icon name="trash-outline" slot="start"></ion-icon>
+                Hapus Foto
+              </ion-button>
+            </div>
+          </div>
+        </div>
       </ion-item>
 
       <ion-item>
-        <ion-label position="stacked">URL Gambar (Opsional)</ion-label>
+        <ion-label position="stacked">URL Gambar (Otomatis terisi / Opsional)</ion-label>
         <ion-input formControlName="imageUrl" type="url" placeholder="https://..."></ion-input>
       </ion-item>
 
     </ion-list>
 
     <div class="ion-margin-top ion-padding-top">
-      <ion-button expand="block" color="primary" [disabled]="productForm.invalid" (click)="onSubmit()">
+      <ion-button expand="block" color="primary" [disabled]="productForm.invalid || isUploadingImage"
+        (click)="onSubmit()">
         <ion-icon name="save-outline" slot="start"></ion-icon>
         Simpan Produk
       </ion-button>

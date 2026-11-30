@@ -2,7 +2,9 @@
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LoadingController, ToastController } from '@ionic/angular/lazy';
+import { CameraSource } from '@capacitor/camera';
 import { ProductService } from '../../services/product.service';
+import { PhotoService } from '../../services/photo.service';
 
 @Component({
   selector: 'app-product-form',
@@ -15,12 +17,15 @@ export class ProductFormPage implements OnInit {
   productForm!: FormGroup;
   isEditMode: boolean = false;
   productIdToEdit: number | null = null;
+  selectedPhotoPreview: string | null = null;
+  isUploadingImage: boolean = false;
 
   categories: string[] = ['Makanan Pokok', 'Makanan Instan', 'Minuman', 'Bumbu Dapur', 'Kebutuhan Rumah', 'Snack', 'Lainnya'];
 
   constructor(
     private fb: FormBuilder,
     private productService: ProductService,
+    private photoService: PhotoService,
     private route: ActivatedRoute,
     private router: Router,
     private loadingCtrl: LoadingController,
@@ -48,6 +53,7 @@ export class ProductFormPage implements OnInit {
       } else {
         this.isEditMode = false;
         this.productIdToEdit = null;
+        this.selectedPhotoPreview = null;
         this.productForm.reset({
           name: '',
           category: '',
@@ -86,6 +92,7 @@ export class ProductFormPage implements OnInit {
             stock: product.stock,
             imageUrl: product.imageUrl
           });
+          this.selectedPhotoPreview = product.imageUrl || null;
         }
         await loading.dismiss();
         this.cdr.markForCheck();
@@ -107,8 +114,82 @@ export class ProductFormPage implements OnInit {
     });
   }
 
+  async selectProductPhoto() {
+    const captured = await this.photoService.getPhoto(CameraSource.Prompt);
+    if (!captured) {
+      return;
+    }
+
+    this.selectedPhotoPreview = captured.dataUrl;
+    this.isUploadingImage = true;
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
+
+    const loading = await this.loadingCtrl.create({
+      message: 'Mengunggah foto produk...',
+      spinner: 'circles'
+    });
+    await loading.present();
+
+    const rawName = this.productForm.get('name')?.value?.trim() || 'produk';
+
+    this.productService.uploadImage(rawName, captured.base64).subscribe({
+      next: async (res: any) => {
+        await loading.dismiss();
+        this.isUploadingImage = false;
+
+        if (res && res.result === 'success' && res.url) {
+          this.productForm.patchValue({ imageUrl: res.url });
+          this.selectedPhotoPreview = res.url;
+
+          const toast = await this.toastCtrl.create({
+            message: 'Foto produk berhasil diunggah!',
+            duration: 2000,
+            color: 'success',
+            position: 'top'
+          });
+          await toast.present();
+        } else {
+          const toast = await this.toastCtrl.create({
+            message: res?.message || 'Gagal mengunggah foto ke server.',
+            duration: 3000,
+            color: 'danger',
+            position: 'top'
+          });
+          await toast.present();
+        }
+
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+      },
+      error: async (err) => {
+        console.error(err);
+        await loading.dismiss();
+        this.isUploadingImage = false;
+
+        const toast = await this.toastCtrl.create({
+          message: 'Gagal terhubung ke server saat mengunggah foto.',
+          duration: 3000,
+          color: 'danger',
+          position: 'top'
+        });
+        await toast.present();
+
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  clearPhoto() {
+    this.selectedPhotoPreview = null;
+    this.productForm.patchValue({ imageUrl: '' });
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
+  }
+
   async onSubmit() {
-    if (this.productForm.invalid) {
+    if (this.productForm.invalid || this.isUploadingImage) {
       this.productForm.markAllAsTouched();
       return;
     }
