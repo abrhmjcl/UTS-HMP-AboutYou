@@ -8,17 +8,16 @@
 </ion-header>
 
 <ion-content class="ion-padding">
-
     <ion-list class="custom-card ion-margin-bottom" lines="none">
         <ion-list-header>
             <ion-label>Tampilan</ion-label>
         </ion-list-header>
 
         <ion-item>
-            <ion-icon name="sunny-outline" slot="start"></ion-icon>
+            <ion-icon name="sunny-outline" slot="start" color="warning"></ion-icon>
             <ion-label>
                 <h2>Mode Terang</h2>
-                <p>Aktifkan mode terang</p>
+                <p>Simpan preferensi tema ke LocalStorage</p>
             </ion-label>
             <ion-toggle [(ngModel)]="isLightMode" (ionChange)="toggleLightMode($event)" slot="end"></ion-toggle>
         </ion-item>
@@ -30,5 +29,4 @@
             LOGOUT
         </ion-button>
     </div>
-
 </ion-content>

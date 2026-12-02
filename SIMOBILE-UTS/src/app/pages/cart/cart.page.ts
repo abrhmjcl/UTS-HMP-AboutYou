@@ -17,6 +17,11 @@ export class CartPage {
   cartItems: CartItem[] = [];
   cartTotal: number = 0;
 
+  // Input data pelanggan untuk Nested JSON (default Pelanggan Kasir jika dikosongkan)
+  customerName: string = '';
+  customerPhone: string = '';
+  customerAddress: string = '';
+
   constructor(
     private cartService: CartService,
     private transactionService: TransactionService,
@@ -74,9 +79,10 @@ export class CartPage {
 
   async confirmCheckout() {
     if (this.cartItems.length === 0) return;
+    const namaPembeli = this.customerName.trim() || 'Pelanggan Kasir';
     const alert = await this.alertController.create({
       header: 'Konfirmasi Checkout',
-      message: `Total belanja Anda Rp ${this.cartTotal.toLocaleString('id-ID')}. Lanjutkan?`,
+      message: `Pelanggan: ${namaPembeli}. Total belanja Rp ${this.cartTotal.toLocaleString('id-ID')}. Lanjutkan?`,
       buttons: [
         { text: 'Batal', role: 'cancel' },
         {
@@ -100,18 +106,28 @@ export class CartPage {
     });
     await loading.present();
 
-    const defaultCustomer: Customer = {
-      id: 103,
-      name: 'Pelanggan Kasir',
-      phone: '-',
-      address: 'Toko Bu Marni Surabaya'
-    };
+    const customerPayload: Customer = this.customerName.trim()
+      ? {
+          id: 0, // Di new_transaction.php, id=0 + customerName terisi akan otomatis insert ke simobile_customers
+          name: this.customerName.trim(),
+          phone: this.customerPhone.trim() || '-',
+          address: this.customerAddress.trim() || 'Surabaya'
+        }
+      : {
+          id: 103,
+          name: 'Pelanggan Kasir',
+          phone: '-',
+          address: 'Toko Bu Marni Surabaya'
+        };
 
-    this.transactionService.createTransaction(defaultCustomer, this.cartItems, this.cartTotal, 'PAID').subscribe({
+    this.transactionService.createTransaction(customerPayload, this.cartItems, this.cartTotal, 'PAID').subscribe({
       next: async (res: any) => {
         await loading.dismiss();
         if (res.result === 'success') {
           this.cartService.clearCart();
+          this.customerName = '';
+          this.customerPhone = '';
+          this.customerAddress = '';
           this.loadCart();
           const toast = await this.toastCtrl.create({
             message: `Transaksi ${res.transactionId} berhasil disimpan!`,

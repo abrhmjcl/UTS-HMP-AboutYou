@@ -6,39 +6,55 @@ import { Product } from '../models/product.model';
     providedIn: 'root'
 })
 export class CartService {
-    private static cartItems: CartItem[] = [];
+    private readonly CART_KEY = 'bumarni_cart_items';
+    private cartItems: CartItem[] = [];
 
-    constructor() { }
+    constructor() {
+        this.loadCartFromStorage();
+    }
+
+    private loadCartFromStorage(): void {
+        try {
+            const stored = localStorage.getItem(this.CART_KEY);
+            if (stored) {
+                this.cartItems = JSON.parse(stored);
+            } else {
+                this.cartItems = [];
+            }
+        } catch (e) {
+            console.error('Gagal membaca keranjang dari LocalStorage:', e);
+            this.cartItems = [];
+        }
+    }
+
+    private saveCartToStorage(): void {
+        localStorage.setItem(this.CART_KEY, JSON.stringify(this.cartItems));
+    }
 
     getCartItems(): CartItem[] {
-        return CartService.cartItems;
+        return this.cartItems;
     }
 
     addToCart(product: Product): boolean {
-        let existingItem: CartItem | null = null;
-        for (let i = 0; i < CartService.cartItems.length; i++) {
-            if (CartService.cartItems[i].product.id === product.id) {
-                existingItem = CartService.cartItems[i];
-                break;
-            }
-        }
+        const existingItem = this.cartItems.find(item => item.product.id === product.id);
 
         if (existingItem) {
             if (existingItem.quantity < product.stock) {
                 existingItem.quantity += 1;
                 existingItem.subtotal = existingItem.quantity * product.sellingPrice;
+                this.saveCartToStorage();
                 return true;
             } else {
                 return false;
             }
         } else {
             if (product.stock > 0) {
-                const newItem: CartItem = {
+                this.cartItems.push({
                     product: product,
                     quantity: 1,
                     subtotal: product.sellingPrice
-                };
-                CartService.cartItems.push(newItem);
+                });
+                this.saveCartToStorage();
                 return true;
             } else {
                 return false;
@@ -47,13 +63,7 @@ export class CartService {
     }
 
     updateQuantity(productId: number, quantity: number): boolean {
-        let existingItem: CartItem | null = null;
-        for (let i = 0; i < CartService.cartItems.length; i++) {
-            if (CartService.cartItems[i].product.id === productId) {
-                existingItem = CartService.cartItems[i];
-                break;
-            }
-        }
+        const existingItem = this.cartItems.find(item => item.product.id === productId);
 
         if (existingItem) {
             if (quantity <= 0) {
@@ -62,6 +72,7 @@ export class CartService {
             } else if (quantity <= existingItem.product.stock) {
                 existingItem.quantity = quantity;
                 existingItem.subtotal = existingItem.quantity * existingItem.product.sellingPrice;
+                this.saveCartToStorage();
                 return true;
             }
         }
@@ -69,29 +80,25 @@ export class CartService {
     }
 
     removeFromCart(productId: number): void {
-        const newCart: CartItem[] = [];
-        for (let i = 0; i < CartService.cartItems.length; i++) {
-            if (CartService.cartItems[i].product.id !== productId) {
-                newCart.push(CartService.cartItems[i]);
-            }
-        }
-        CartService.cartItems = newCart;
+        this.cartItems = this.cartItems.filter(item => item.product.id !== productId);
+        this.saveCartToStorage();
     }
 
     clearCart(): void {
-        CartService.cartItems = [];
+        this.cartItems = [];
+        localStorage.removeItem(this.CART_KEY);
     }
 
     getCartTotal(): number {
-        let total = 0;
-        for (let i = 0; i < CartService.cartItems.length; i++) {
-            total += CartService.cartItems[i].subtotal;
-        }
-        return total;
+        return this.cartItems.reduce((total, item) => total + item.subtotal, 0);
+    }
+
+    getCartItemCount(): number {
+        return this.cartItems.reduce((count, item) => count + item.quantity, 0);
     }
 
     increaseQty(productId: number): boolean {
-        const item = CartService.cartItems.find(i => i.product.id === productId);
+        const item = this.cartItems.find(i => i.product.id === productId);
         if (item) {
             return this.updateQuantity(productId, item.quantity + 1);
         }
@@ -99,7 +106,7 @@ export class CartService {
     }
 
     decreaseQty(productId: number): void {
-        const item = CartService.cartItems.find(i => i.product.id === productId);
+        const item = this.cartItems.find(i => i.product.id === productId);
         if (item) {
             this.updateQuantity(productId, item.quantity - 1);
         }

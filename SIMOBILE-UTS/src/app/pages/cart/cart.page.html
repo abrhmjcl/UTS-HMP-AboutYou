@@ -8,38 +8,62 @@
 </ion-header>
 
 <ion-content>
-  <ion-list *ngIf="cartItems.length > 0; else emptyState">
-    <ion-item *ngFor="let item of cartItems; trackBy: trackByItemId" lines="full">
-      <ion-thumbnail slot="start">
-        <img [src]="item.product.imageUrl || 'assets/images/default-product.png'" [alt]="item.product.name" />
-      </ion-thumbnail>
-      <ion-label>
-        <h2>{{ item.product.name }}</h2>
-        <p>Rp {{ item.product.sellingPrice | number }} • Subtotal: Rp {{ item.subtotal | number }}</p>
-      </ion-label>
+  <div *ngIf="cartItems.length > 0">
+    <ion-list>
+      <ion-item *ngFor="let item of cartItems; trackBy: trackByItemId" lines="full">
+        <ion-thumbnail slot="start">
+          <img [src]="item.product.imageUrl || 'assets/images/default-product.png'" [alt]="item.product.name" />
+        </ion-thumbnail>
+        <ion-label>
+          <h2>{{ item.product.name }}</h2>
+          <p>Rp {{ item.product.sellingPrice | number }} • Subtotal: Rp {{ item.subtotal | number }}</p>
+        </ion-label>
 
-      <div slot="end" style="display: flex; align-items: center; justify-content: center;">
-        <ion-button fill="clear" color="medium" (click)="decreaseQty(item.product.id)">
-          <ion-icon name="remove-circle-outline"></ion-icon>
-        </ion-button>
-        <span style="min-width: 20px; text-align: center;">{{ item.quantity }}</span>
-        <ion-button fill="clear" color="primary" (click)="increaseQty(item.product.id)">
-          <ion-icon name="add-circle-outline"></ion-icon>
-        </ion-button>
-      </div>
-    </ion-item>
-  </ion-list>
+        <div slot="end" style="display: flex; align-items: center; justify-content: center;">
+          <ion-button fill="clear" color="medium" (click)="decreaseQty(item.product.id)">
+            <ion-icon name="remove-circle-outline"></ion-icon>
+          </ion-button>
+          <span style="min-width: 20px; text-align: center;">{{ item.quantity }}</span>
+          <ion-button fill="clear" color="primary" (click)="increaseQty(item.product.id)">
+            <ion-icon name="add-circle-outline"></ion-icon>
+          </ion-button>
+          <ion-button fill="clear" color="danger" (click)="removeItem(item.product.id)">
+            <ion-icon name="trash-outline"></ion-icon>
+          </ion-button>
+        </div>
+      </ion-item>
+    </ion-list>
 
-  <ng-template #emptyState>
-    <div class="ion-text-center ion-padding ion-margin-top">
-      <ion-icon name="cart-outline" style="font-size: 4rem; color: #ccc;"></ion-icon>
-      <h3 style="color: #666;">Keranjang Kosong</h3>
-      <p style="color: #999;">Yuk, belanja dulu!</p>
-      <ion-button routerLink="/tabs/products" color="primary" class="ion-margin-top">
-        Mulai Belanja
-      </ion-button>
-    </div>
-  </ng-template>
+    <!-- Form Data Pelanggan (Opsional) untuk Nested JSON -->
+    <ion-card class="ion-margin">
+      <ion-card-header>
+        <ion-card-subtitle>Data Pelanggan (Opsional)</ion-card-subtitle>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-item>
+          <ion-input [(ngModel)]="customerName" label="Nama Pelanggan" labelPlacement="stacked"
+            placeholder="Kosongkan = Pelanggan Kasir"></ion-input>
+        </ion-item>
+        <ion-item>
+          <ion-input [(ngModel)]="customerPhone" label="No. HP" labelPlacement="stacked"
+            placeholder="0812..."></ion-input>
+        </ion-item>
+        <ion-item lines="none">
+          <ion-input [(ngModel)]="customerAddress" label="Alamat" labelPlacement="stacked"
+            placeholder="Surabaya"></ion-input>
+        </ion-item>
+      </ion-card-content>
+    </ion-card>
+  </div>
+
+  <div *ngIf="cartItems.length === 0" class="ion-text-center ion-padding ion-margin-top">
+    <ion-icon name="cart-outline" style="font-size: 4rem; color: #ccc;"></ion-icon>
+    <h3 style="color: #666;">Keranjang Kosong</h3>
+    <p style="color: #999;">Yuk, belanja dulu!</p>
+    <ion-button routerLink="/tabs/products" color="primary" class="ion-margin-top">
+      Mulai Belanja
+    </ion-button>
+  </div>
 </ion-content>
 
 <ion-footer *ngIf="cartItems.length > 0">

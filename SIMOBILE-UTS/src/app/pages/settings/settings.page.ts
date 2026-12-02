@@ -1,31 +1,52 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+import { AlertController } from '@ionic/angular/lazy';
+import { ThemeService } from '../../services/theme.service';
 
 @Component({
   selector: 'app-settings',
   templateUrl: './settings.page.html',
   styleUrls: ['./settings.page.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class SettingsPage implements OnInit {
+export class SettingsPage {
+  isLightMode: boolean = false;
 
-  isLightMode: boolean = true;
+  constructor(
+    private themeService: ThemeService,
+    private alertController: AlertController,
+    private cdr: ChangeDetectorRef
+  ) { }
 
-  constructor() { }
-
-  ngOnInit() {
-    this.isLightMode = !document.body.classList.contains('dark');
-    if (this.isLightMode) {
-      document.body.classList.add('light');
-    }
+  ionViewWillEnter() {
+    this.isLightMode = !this.themeService.isDarkMode;
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   toggleLightMode(event: any) {
     const isChecked = event.detail.checked;
-    document.body.classList.toggle('dark', !isChecked);
-    document.body.classList.toggle('light', isChecked);
+    this.isLightMode = isChecked;
+    this.themeService.toggleTheme(isChecked);
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
-  logout() {
-    window.location.reload();
+  async logout() {
+    const alert = await this.alertController.create({
+      header: 'Konfirmasi Logout',
+      message: 'Apakah Anda yakin ingin keluar dari aplikasi?',
+      buttons: [
+        { text: 'Batal', role: 'cancel' },
+        {
+          text: 'Keluar',
+          role: 'destructive',
+          handler: () => {
+            window.location.reload();
+          }
+        }
+      ]
+    });
+    await alert.present();
   }
 }
