@@ -31,7 +31,11 @@ const routes: Routes = [
       {
         path: 'product-detail/:id',
         loadChildren: () => import('../product-detail/product-detail.module').then(m => m.ProductDetailPageModule)
-      }
+      },
+      {
+        path: 'branches',
+        loadChildren: () => import('../branches-map/branches-map.module').then(m => m.BranchesMapPageModule)
+      },
     ]
   }
 ];

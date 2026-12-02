@@ -41,6 +41,10 @@ const routes: Routes = [
     path: 'about',
     loadChildren: () => import('./pages/about/about.module').then(m => m.AboutPageModule)
   },
+  {
+    path: 'branches-map',
+    loadChildren: () => import('./pages/branches-map/branches-map.module').then( m => m.BranchesMapPageModule)
+  },
   
   
 ];

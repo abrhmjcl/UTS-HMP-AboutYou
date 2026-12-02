@@ -4,6 +4,7 @@ import { AlertController, LoadingController, ToastController } from '@ionic/angu
 import { ProductService } from '../../services/product.service';
 import { CartService } from '../../services/cart.service';
 import { Product } from '../../models/product.model';
+import { Dexieservice } from '../../services/dexie.service';
 
 @Component({
   selector: 'app-product-detail',
@@ -24,7 +25,8 @@ export class ProductDetailPage {
     private alertCtrl: AlertController,
     private loadingCtrl: LoadingController,
     private toastCtrl: ToastController,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private dexieService: Dexieservice
   ) { }
 
   ionViewWillEnter() {
@@ -50,6 +52,24 @@ export class ProductDetailPage {
         await loading.dismiss();
         this.cdr.markForCheck();
         this.cdr.detectChanges();
+
+        const cached = await this.dexieService.getCachedProductById(id);
+        if (loading) await loading.dismiss();
+        if (cached) {
+          this.product = cached;
+          this.profit = cached.price - (cached.costPrice || 0);
+          this.cdr.markForCheck();
+          this.cdr.detectChanges();
+          const toast = await this.toastCtrl.create({
+            message: 'Menampilkan detail produk dari cache offline.',
+            duration: 2200,
+            color: 'warning',
+            position: 'top'
+          });
+          await toast.present();
+          return;
+        }
+
       },
       error: async (err) => {
         console.error(err);

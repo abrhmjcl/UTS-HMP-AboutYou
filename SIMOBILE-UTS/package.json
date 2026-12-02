@@ -28,7 +28,9 @@
     "@capacitor/status-bar": "8.0.3",
     "@ionic/angular": "^9.0.0",
     "@ionic/pwa-elements": "^3.4.0",
+    "dexie": "^4.4.7",
     "ionicons": "7.4.0",
+    "leaflet": "^1.9.4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "^0.15.0"
@@ -40,6 +42,7 @@
     "@angular/compiler-cli": "^22.0.0",
     "@capacitor/cli": "8.5.2",
     "@ionic/angular-toolkit": "11.0.0",
+    "@types/leaflet": "^1.9.23",
     "typescript": "~6.0.0"
   },
   "description": "An Ionic project"

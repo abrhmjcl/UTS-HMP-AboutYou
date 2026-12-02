@@ -8,6 +8,17 @@
 </ion-header>
 
 <ion-content>
+  <ion-card color="warning" *ngIf="pendingCount > 0" class="ion-margin-bottom">
+    <ion-card-content style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px;">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <ion-icon name="cloud-upload-outline" style="font-size: 20px;"></ion-icon>
+        <span><strong>{{ pendingCount }}</strong> transaksi menunggu sinkronisasi</span>
+      </div>
+      <ion-button size="small" fill="solid" color="dark" (click)="syncService.syncAll()">
+        Sync Sekarang
+      </ion-button>
+    </ion-card-content>
+  </ion-card>
   <div *ngIf="cartItems.length > 0">
     <ion-list>
       <ion-item *ngFor="let item of cartItems; trackBy: trackByItemId" lines="full">

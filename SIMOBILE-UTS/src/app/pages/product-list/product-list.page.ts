@@ -5,6 +5,7 @@ import { CartService } from '../../services/cart.service';
 import { Product } from '../../models/product.model';
 import { AnimationController, LoadingController, ToastController } from '@ionic/angular/lazy';
 import { fadeInProductsAnimation } from '../../animations/product-fade-in.animation';
+import { Dexieservice } from '../../services/dexie.service';
 
 @Component({
   selector: 'app-product-list',
@@ -17,6 +18,7 @@ export class ProductListPage {
   products: Product[] = [];
   filteredProducts: Product[] = [];
   searchTerm: string = '';
+  isOfflineMode: boolean = false;
 
   constructor(
     private productService: ProductService,
@@ -25,7 +27,8 @@ export class ProductListPage {
     private animationCtrl: AnimationController,
     private loadingCtrl: LoadingController,
     private toastCtrl: ToastController,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private dexieService: Dexieservice
   ) { }
 
   ionViewWillEnter() {
@@ -41,9 +44,35 @@ export class ProductListPage {
       });
       await loading.present();
     }
+    if (!navigator.onLine) {
+      const cached = await this.dexieService.getCachedProducts();
+      if (loading) await loading.dismiss();
+      if (refresher?.target) refresher.target.complete();
+
+      if (cached.length > 0) {
+        this.products = cached;
+        this.isOfflineMode = true;
+        this.filterProducts();
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+        fadeInProductsAnimation(this.animationCtrl);
+        const toast = await this.toastCtrl.create({
+          message: 'Mode Offline: Menampilkan katalog dari IndexedDB.',
+          duration: 2500,
+          color: 'warning',
+          position: 'top'
+        });
+        await toast.present();
+      } else {
+        this.router.navigateByUrl('/offline');
+      }
+      return;
+    }
 
     this.productService.getAllProducts().subscribe({
       next: async (data) => {
+        this.isOfflineMode = false;
+        await this.dexieService.cacheProducts(data);
         this.products = data || [];
         this.filterProducts();
         if (loading) await loading.dismiss();
@@ -65,6 +94,7 @@ export class ProductListPage {
         await toast.present();
         this.cdr.markForCheck();
         this.cdr.detectChanges();
+        
       }
     });
   }

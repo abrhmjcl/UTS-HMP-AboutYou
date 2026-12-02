@@ -1,6 +1,8 @@
 import { Component } from '@angular/core';
 import { AlertController } from '@ionic/angular/lazy';
 import { ThemeService } from './services/theme.service';
+import { SyncService } from './services/sync.service';
+import { defineCustomElements } from '@ionic/pwa-elements/loader';
 
 @Component({
   selector: 'app-root',
@@ -11,9 +13,11 @@ import { ThemeService } from './services/theme.service';
 export class AppComponent {
   constructor(
     private alertController: AlertController,
-    private themeService: ThemeService
+    private themeService: ThemeService,
+    private syncService: SyncService
   ) {
     this.themeService.loadInitialTheme();
+    defineCustomElements(window);
   }
 
   async logout() {

@@ -5,6 +5,8 @@ import { CartService } from '../../services/cart.service';
 import { TransactionService } from '../../services/transaction.service';
 import { CartItem } from '../../models/cart-item.model';
 import { Customer } from '../../models/transaction.model';
+import { Dexieservice } from '../../services/dexie.service';
+import { SyncService } from '../../services/sync.service';
 
 @Component({
   selector: 'app-cart',
@@ -21,6 +23,7 @@ export class CartPage {
   customerName: string = '';
   customerPhone: string = '';
   customerAddress: string = '';
+  pendingCount: number = 0;
 
   constructor(
     private cartService: CartService,
@@ -29,11 +32,45 @@ export class CartPage {
     private alertController: AlertController,
     private loadingCtrl: LoadingController,
     private toastCtrl: ToastController,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private dexieService: Dexieservice,
+    public syncService: SyncService
   ) { }
 
   ionViewWillEnter() {
     this.loadCart();
+    this.syncService.pendingCount$.subscribe(count => {
+      this.pendingCount = count;
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+    });
+  }
+
+  private async saveOfflineCheckout(customerPayload: any, loading?: any) {
+    await this.dexieService.queueTransaction({
+      customer: customerPayload,
+      items: [...this.cartItems],
+      totalAmount: this.cartTotal,
+      paymentStatus: 'PAID',
+      createdAt: new Date().toISOString(),
+      synced: 0
+    });
+
+    this.cartService.clearCart();
+    this.loadCart();
+    await this.syncService.refreshPendingCount();
+    if (loading) await loading.dismiss();
+
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
+
+    const toast = await this.toastCtrl.create({
+      message: 'Offline: Transaksi masuk antrian lokal dan akan otomatis terkirim saat online.',
+      duration: 3000,
+      color: 'warning',
+      position: 'top'
+    });
+    await toast.present();
   }
 
   trackByItemId(index: number, item: CartItem): number {
@@ -108,17 +145,22 @@ export class CartPage {
 
     const customerPayload: Customer = this.customerName.trim()
       ? {
-          id: 0, // Di new_transaction.php, id=0 + customerName terisi akan otomatis insert ke simobile_customers
-          name: this.customerName.trim(),
-          phone: this.customerPhone.trim() || '-',
-          address: this.customerAddress.trim() || 'Surabaya'
-        }
+        id: 0, // Di new_transaction.php, id=0 + customerName terisi akan otomatis insert ke simobile_customers
+        name: this.customerName.trim(),
+        phone: this.customerPhone.trim() || '-',
+        address: this.customerAddress.trim() || 'Surabaya'
+      }
       : {
-          id: 103,
-          name: 'Pelanggan Kasir',
-          phone: '-',
-          address: 'Toko Bu Marni Surabaya'
-        };
+        id: 103,
+        name: 'Pelanggan Kasir',
+        phone: '-',
+        address: 'Toko Bu Marni Surabaya'
+      };
+
+    if (!navigator.onLine) {
+      await this.saveOfflineCheckout(customerPayload, loading);
+      return;
+    }
 
     this.transactionService.createTransaction(customerPayload, this.cartItems, this.cartTotal, 'PAID').subscribe({
       next: async (res: any) => {
@@ -157,6 +199,7 @@ export class CartPage {
           position: 'top'
         });
         await toast.present();
+        await this.saveOfflineCheckout(customerPayload, loading);
       }
     });
   }

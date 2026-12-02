@@ -1,4 +1,6 @@
 export interface Product {
+    costPrice: number;
+    price: number;
     id : number;
     name : string;
     category : string;
