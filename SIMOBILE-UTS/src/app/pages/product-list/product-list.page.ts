@@ -44,36 +44,17 @@ export class ProductListPage {
       });
       await loading.present();
     }
-    if (!navigator.onLine) {
-      const cached = await this.dexieService.getCachedProducts();
-      if (loading) await loading.dismiss();
-      if (refresher?.target) refresher.target.complete();
 
-      if (cached.length > 0) {
-        this.products = cached;
-        this.isOfflineMode = true;
-        this.filterProducts();
-        this.cdr.markForCheck();
-        this.cdr.detectChanges();
-        fadeInProductsAnimation(this.animationCtrl);
-        const toast = await this.toastCtrl.create({
-          message: 'Mode Offline: Menampilkan katalog dari IndexedDB.',
-          duration: 2500,
-          color: 'warning',
-          position: 'top'
-        });
-        await toast.present();
-      } else {
-        this.router.navigateByUrl('/offline');
-      }
+    if (!navigator.onLine) {
+      await this.loadProductsFromCache(loading, refresher, 'Mode Offline: Menampilkan katalog dari IndexedDB.');
       return;
     }
 
     this.productService.getAllProducts().subscribe({
       next: async (data) => {
-        this.isOfflineMode = false;
-        await this.dexieService.cacheProducts(data);
         this.products = data || [];
+        this.isOfflineMode = false;
+        await this.dexieService.cacheProducts(this.products);
         this.filterProducts();
         if (loading) await loading.dismiss();
         if (refresher?.target) refresher.target.complete();
@@ -83,20 +64,51 @@ export class ProductListPage {
       },
       error: async (err) => {
         console.error(err);
-        if (loading) await loading.dismiss();
-        if (refresher?.target) refresher.target.complete();
+        await this.loadProductsFromCache(loading, refresher, 'Gagal konek ke server. Menampilkan katalog cache offline.');
+      }
+    });
+  }
+
+  private async loadProductsFromCache(loading: HTMLIonLoadingElement | null, refresher: any, offlineMsg: string): Promise<void> {
+    if (loading) await loading.dismiss();
+    if (refresher?.target) refresher.target.complete();
+
+    try {
+      const cached = await this.dexieService.getCachedProducts();
+      if (cached.length > 0) {
+        this.products = cached;
+        this.isOfflineMode = true;
+        this.filterProducts();
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+        fadeInProductsAnimation(this.animationCtrl);
+
         const toast = await this.toastCtrl.create({
-          message: 'Gagal mengambil produk dari server.',
-          duration: 3000,
-          color: 'danger',
+          message: offlineMsg,
+          duration: 2500,
+          color: 'warning',
           position: 'top'
         });
         await toast.present();
-        this.cdr.markForCheck();
-        this.cdr.detectChanges();
-        
+        return;
       }
-    });
+    } catch (err) {
+      console.error('Gagal membaca cache IndexedDB:', err);
+    }
+
+    if (!navigator.onLine) {
+      this.router.navigateByUrl('/offline');
+    } else {
+      const toast = await this.toastCtrl.create({
+        message: 'Gagal mengambil produk dari server.',
+        duration: 3000,
+        color: 'danger',
+        position: 'top'
+      });
+      await toast.present();
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+    }
   }
 
   filterProducts() {

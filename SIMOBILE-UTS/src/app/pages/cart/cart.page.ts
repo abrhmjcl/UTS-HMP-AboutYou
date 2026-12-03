@@ -19,7 +19,6 @@ export class CartPage {
   cartItems: CartItem[] = [];
   cartTotal: number = 0;
 
-  // Input data pelanggan untuk Nested JSON (default Pelanggan Kasir jika dikosongkan)
   customerName: string = '';
   customerPhone: string = '';
   customerAddress: string = '';
@@ -37,16 +36,27 @@ export class CartPage {
     public syncService: SyncService
   ) { }
 
-  ionViewWillEnter() {
+  async ionViewWillEnter() {
     this.loadCart();
-    this.syncService.pendingCount$.subscribe(count => {
-      this.pendingCount = count;
+    this.pendingCount = await this.syncService.refreshPendingCount();
+    this.syncService.setOnSyncFinished(() => {
+      this.pendingCount = this.syncService.pendingCount;
       this.cdr.markForCheck();
       this.cdr.detectChanges();
     });
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
-  private async saveOfflineCheckout(customerPayload: any, loading?: any) {
+  ionViewWillLeave() {
+    this.syncService.setOnSyncFinished(null);
+  }
+
+  onImageError(event: any) {
+    event.target.src = 'assets/images/default-product.png';
+  }
+
+  private async saveOfflineCheckout(customerPayload: Customer, loading?: HTMLIonLoadingElement) {
     await this.dexieService.queueTransaction({
       customer: customerPayload,
       items: [...this.cartItems],
@@ -56,9 +66,13 @@ export class CartPage {
       synced: 0
     });
 
+    await this.dexieService.decrementCachedStock(this.cartItems);
     this.cartService.clearCart();
+    this.customerName = '';
+    this.customerPhone = '';
+    this.customerAddress = '';
     this.loadCart();
-    await this.syncService.refreshPendingCount();
+    this.pendingCount = await this.syncService.refreshPendingCount();
     if (loading) await loading.dismiss();
 
     this.cdr.markForCheck();
@@ -191,14 +205,6 @@ export class CartPage {
       },
       error: async (err) => {
         console.error(err);
-        await loading.dismiss();
-        const toast = await this.toastCtrl.create({
-          message: 'Koneksi gagal! Tidak dapat menyelesaikan checkout.',
-          duration: 3000,
-          color: 'danger',
-          position: 'top'
-        });
-        await toast.present();
         await this.saveOfflineCheckout(customerPayload, loading);
       }
     });

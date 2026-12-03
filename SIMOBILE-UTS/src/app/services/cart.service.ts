@@ -17,7 +17,8 @@ export class CartService {
         try {
             const stored = localStorage.getItem(this.CART_KEY);
             if (stored) {
-                this.cartItems = JSON.parse(stored);
+                const parsed = JSON.parse(stored);
+                this.cartItems = Array.isArray(parsed) ? parsed : [];
             } else {
                 this.cartItems = [];
             }

@@ -14,7 +14,7 @@
         <ion-icon name="cloud-upload-outline" style="font-size: 20px;"></ion-icon>
         <span><strong>{{ pendingCount }}</strong> transaksi menunggu sinkronisasi</span>
       </div>
-      <ion-button size="small" fill="solid" color="dark" (click)="syncService.syncAll()">
+      <ion-button size="small" fill="solid" color="dark" (click)="syncService.syncAll(true)">
         Sync Sekarang
       </ion-button>
     </ion-card-content>
@@ -23,7 +23,8 @@
     <ion-list>
       <ion-item *ngFor="let item of cartItems; trackBy: trackByItemId" lines="full">
         <ion-thumbnail slot="start">
-          <img [src]="item.product.imageUrl || 'assets/images/default-product.png'" [alt]="item.product.name" />
+          <img (error)="onImageError($event)" [src]="item.product.imageUrl || 'assets/images/default-product.png'"
+            [alt]="item.product.name" />
         </ion-thumbnail>
         <ion-label>
           <h2>{{ item.product.name }}</h2>

@@ -2,6 +2,7 @@ import { Component, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/
 import { ToastController } from '@ionic/angular/lazy';
 import { ProductService } from '../../services/product.service';
 import { TransactionService } from '../../services/transaction.service';
+import { Dexieservice } from '../../services/dexie.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -15,10 +16,12 @@ export class DashboardPage {
   totalSales = 0;
   todayTransactionCount = 0;
   bestSelling: { productName: string; quantity: number } | null = null;
+  isLoading = false;
 
   constructor(
     private productService: ProductService,
     private transactionService: TransactionService,
+    private dexieService: Dexieservice,
     private toastCtrl: ToastController,
     private cdr: ChangeDetectorRef
   ) { }
@@ -27,60 +30,81 @@ export class DashboardPage {
     this.loadData();
   }
 
-  loadData(refresher?: any) {
+  async loadData(refresher?: any) {
+    this.isLoading = !refresher;
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
+
+    if (!navigator.onLine) {
+      await this.loadDashboardFromCache(refresher);
+      return;
+    }
+
     let completed = 0;
     const finishRefresh = () => {
       completed++;
-      if (completed >= 2 && refresher?.target) {
-        refresher.target.complete();
+      if (completed >= 2) {
+        this.isLoading = false;
+        if (refresher?.target) refresher.target.complete();
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       }
     };
 
     this.productService.getAllProducts().subscribe({
-      next: (products) => {
-        this.totalProducts = products ? products.length : 0;
+      next: async (products) => {
+        const list = products || [];
+        this.totalProducts = list.length;
+        await this.dexieService.cacheProducts(list);
         finishRefresh();
-        this.cdr.markForCheck();
-        this.cdr.detectChanges();
       },
       error: async (err) => {
         console.error(err);
+        const cachedProducts = await this.dexieService.getCachedProducts();
+        this.totalProducts = cachedProducts.length;
         finishRefresh();
-        const toast = await this.toastCtrl.create({
-          message: 'Gagal memuat jumlah produk dari server.',
-          duration: 2500,
-          color: 'danger',
-          position: 'top'
-        });
-        await toast.present();
-        this.cdr.markForCheck();
-        this.cdr.detectChanges();
       }
     });
 
     this.transactionService.getAllTransactions().subscribe({
-      next: (transactions) => {
+      next: async (transactions) => {
         const list = transactions || [];
-        this.todayTransactionCount = this.transactionService.getTodayTransactionsFromList(list).length;
-        this.totalSales = this.transactionService.getTodayTotalSalesFromList(list);
-        this.bestSelling = this.transactionService.getBestSellingProductTodayFromList(list);
+        await this.dexieService.cacheTransactions(list);
+        this.applyTransactionStats(list);
         finishRefresh();
-        this.cdr.markForCheck();
-        this.cdr.detectChanges();
       },
       error: async (err) => {
         console.error(err);
+        const cachedTrx = await this.dexieService.getCachedTransactions();
+        this.applyTransactionStats(cachedTrx);
         finishRefresh();
-        const toast = await this.toastCtrl.create({
-          message: 'Gagal memuat ringkasan transaksi dari server.',
-          duration: 2500,
-          color: 'danger',
-          position: 'top'
-        });
-        await toast.present();
-        this.cdr.markForCheck();
-        this.cdr.detectChanges();
+        if (cachedTrx.length === 0) {
+          const toast = await this.toastCtrl.create({
+            message: 'Gagal memuat ringkasan dari server.',
+            duration: 2500,
+            color: 'warning',
+            position: 'top'
+          });
+          await toast.present();
+        }
       }
     });
+  }
+
+  private async loadDashboardFromCache(refresher?: any): Promise<void> {
+    const cachedProducts = await this.dexieService.getCachedProducts();
+    const cachedTrx = await this.dexieService.getCachedTransactions();
+    this.totalProducts = cachedProducts.length;
+    this.applyTransactionStats(cachedTrx);
+    this.isLoading = false;
+    if (refresher?.target) refresher.target.complete();
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
+  }
+
+  private applyTransactionStats(list: any[]): void {
+    this.todayTransactionCount = this.transactionService.getTodayTransactionsFromList(list).length;
+    this.totalSales = this.transactionService.getTodayTotalSalesFromList(list);
+    this.bestSelling = this.transactionService.getBestSellingProductTodayFromList(list);
   }
 }

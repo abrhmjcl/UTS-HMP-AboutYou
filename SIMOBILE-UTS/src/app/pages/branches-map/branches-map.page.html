@@ -13,15 +13,14 @@
 </ion-header>
 
 <ion-content class="ion-padding">
-  <!-- Peringatan ramah saat peta diakses offline -->
   <ion-card color="warning" *ngIf="!isOnline" class="ion-margin-bottom">
     <ion-card-content style="display: flex; align-items: center; gap: 10px; padding: 10px 14px;">
       <ion-icon name="wifi-outline" style="font-size: 20px;"></ion-icon>
-      <small>Anda sedang offline. Tile peta membutuhkan internet, tetapi daftar alamat cabang tetap tersedia di bawah.</small>
+      <small>Anda sedang offline. Tile peta membutuhkan internet, tetapi daftar alamat cabang tetap tersedia di
+        bawah.</small>
     </ion-card-content>
   </ion-card>
 
-  <!-- Container Leaflet Map -->
   <div id="branches-leaflet-map" class="map-container"></div>
 
   <div class="section-header">
@@ -29,13 +28,7 @@
     <ion-text color="medium"><small>Tap cabang untuk fokus di peta</small></ion-text>
   </div>
 
-  <!-- Info Card Statis Cabang (aman online & offline) -->
-  <ion-card
-    *ngFor="let branch of branches"
-    button="true"
-    (click)="focusBranch(branch)"
-    class="branch-card"
-  >
+  <ion-card *ngFor="let branch of branches" [button]="true" (click)="focusBranch(branch)" class="branch-card">
     <ion-card-header>
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
         <ion-card-title style="font-size: 1rem;">{{ branch.name }}</ion-card-title>

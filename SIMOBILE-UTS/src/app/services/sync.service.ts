@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import { ToastController } from '@ionic/angular/lazy';
-import { Dexieservice } from './dexie.service';
+import { Dexieservice, PendingTransaction } from './dexie.service';
 import { ProductService } from './product.service';
 import { TransactionService } from './transaction.service';
 
@@ -9,9 +8,10 @@ import { TransactionService } from './transaction.service';
   providedIn: 'root'
 })
 export class SyncService {
-  isOnline$ = new BehaviorSubject<boolean>(navigator.onLine);
-  pendingCount$ = new BehaviorSubject<number>(0);
-  private isSyncing = false;
+  isOnline: boolean = navigator.onLine;
+  pendingCount: number = 0;
+  private isSyncing: boolean = false;
+  private onSyncFinishedCallback: (() => void) | null = null;
 
   constructor(
     private dexieService: Dexieservice,
@@ -29,69 +29,105 @@ export class SyncService {
 
   private initNetworkListeners(): void {
     window.addEventListener('online', async () => {
-      this.isOnline$.next(true);
+      this.isOnline = true;
       await this.showToast('Koneksi kembali aktif! Memulai sinkronisasi...', 'primary');
       await this.syncAll();
     });
 
     window.addEventListener('offline', async () => {
-      this.isOnline$.next(false);
+      this.isOnline = false;
       await this.showToast('Anda sedang Offline. Data dialihkan ke penyimpanan lokal.', 'warning');
     });
   }
 
-  async refreshPendingCount(): Promise<void> {
-    const count = await this.dexieService.getPendingCount();
-    this.pendingCount$.next(count);
+  setOnSyncFinished(callback: (() => void) | null): void {
+    this.onSyncFinishedCallback = callback;
   }
 
-  async syncAll(): Promise<void> {
-    if (this.isSyncing || !navigator.onLine) {
+  async refreshPendingCount(): Promise<number> {
+    this.pendingCount = await this.dexieService.getPendingCount();
+    return this.pendingCount;
+  }
+
+  async syncAll(triggeredManually: boolean = false): Promise<void> {
+    if (!navigator.onLine) {
+      if (triggeredManually) {
+        await this.showToast('Masih offline. Sinkronisasi berjalan otomatis saat internet menyala.', 'warning');
+      }
       return;
     }
+
+    if (this.isSyncing) {
+      return;
+    }
+
     this.isSyncing = true;
+    const pendingList = await this.dexieService.getPendingTransactions();
+    this.processQueue(pendingList, 0, 0);
+  }
 
-    try {
-      const pendingList = await this.dexieService.getPendingTransactions();
-      let syncedSuccess = 0;
+  private processQueue(pendingList: PendingTransaction[], index: number, syncedSuccess: number): void {
+    if (index >= pendingList.length) {
+      this.refreshCachesAfterSync(syncedSuccess);
+      return;
+    }
 
-      for (const pending of pendingList) {
-        try {
-          await firstValueFrom(
-            this.transactionService.createTransaction(
-              pending.customer,
-              pending.items,
-              pending.totalAmount,
-              pending.paymentStatus
-            )
-          );
-          if (pending.localId !== undefined) {
-            await this.dexieService.markTransactionSynced(pending.localId);
+    const pending = pendingList[index];
+    this.transactionService
+      .createTransaction(pending.customer, pending.items, pending.totalAmount, pending.paymentStatus)
+      .subscribe({
+        next: async (res: any) => {
+          if (res && res.result === 'success') {
+            if (pending.localId !== undefined) {
+              await this.dexieService.markTransactionSynced(pending.localId);
+            }
+            this.processQueue(pendingList, index + 1, syncedSuccess + 1);
+          } else {
+            console.error('Server menolak transaksi offline ID:', pending.localId, res?.message);
+            this.processQueue(pendingList, index + 1, syncedSuccess);
           }
-          syncedSuccess++;
-        } catch (err) {
+        },
+        error: (err) => {
           console.error('Gagal sync transaksi lokal ID:', pending.localId, err);
+          this.processQueue(pendingList, index + 1, syncedSuccess);
         }
-      }
+      });
+  }
 
-      // Segarkan cache produk di IndexedDB agar stok terbaru dari MySQL tersimpan
-      try {
-        const freshProducts = await firstValueFrom(this.productService.getAllProducts());
-        await this.dexieService.cacheProducts(freshProducts);
-      } catch (err) {
+  private refreshCachesAfterSync(syncedSuccess: number): void {
+    this.productService.getAllProducts().subscribe({
+      next: async (freshProducts) => {
+        await this.dexieService.cacheProducts(freshProducts || []);
+        this.transactionService.getAllTransactions().subscribe({
+          next: async (freshTrx) => {
+            await this.dexieService.cacheTransactions(freshTrx || []);
+            await this.finishSync(syncedSuccess);
+          },
+          error: async () => {
+            await this.finishSync(syncedSuccess);
+          }
+        });
+      },
+      error: async (err) => {
         console.warn('Gagal refresh cache produk saat sync:', err);
+        await this.finishSync(syncedSuccess);
       }
+    });
+  }
 
-      await this.refreshPendingCount();
+  private async finishSync(syncedSuccess: number): Promise<void> {
+    await this.refreshPendingCount();
+    this.isSyncing = false;
 
-      if (syncedSuccess > 0) {
-        await this.showToast(
-          `${syncedSuccess} transaksi offline berhasil disinkronkan ke server!`,
-          'success'
-        );
-      }
-    } finally {
-      this.isSyncing = false;
+    if (this.onSyncFinishedCallback) {
+      this.onSyncFinishedCallback();
+    }
+
+    if (syncedSuccess > 0) {
+      await this.showToast(
+        `${syncedSuccess} transaksi offline berhasil disinkronkan ke server!`,
+        'success'
+      );
     }
   }
 

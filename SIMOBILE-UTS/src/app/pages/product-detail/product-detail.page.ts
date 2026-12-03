@@ -43,49 +43,61 @@ export class ProductDetailPage {
     });
     await loading.present();
 
+    if (!navigator.onLine) {
+      await this.loadProductFromCache(id, loading);
+      return;
+    }
+
     this.productService.getProductById(id).subscribe({
       next: async (data) => {
         this.product = data;
         if (this.product) {
           this.profit = this.product.sellingPrice - this.product.purchasePrice;
+          await this.dexieService.cacheSingleProduct(this.product);
         }
         await loading.dismiss();
         this.cdr.markForCheck();
         this.cdr.detectChanges();
-
-        const cached = await this.dexieService.getCachedProductById(id);
-        if (loading) await loading.dismiss();
-        if (cached) {
-          this.product = cached;
-          this.profit = cached.price - (cached.costPrice || 0);
-          this.cdr.markForCheck();
-          this.cdr.detectChanges();
-          const toast = await this.toastCtrl.create({
-            message: 'Menampilkan detail produk dari cache offline.',
-            duration: 2200,
-            color: 'warning',
-            position: 'top'
-          });
-          await toast.present();
-          return;
-        }
-
       },
       error: async (err) => {
         console.error(err);
-        this.product = undefined;
-        await loading.dismiss();
+        await this.loadProductFromCache(id, loading);
+      }
+    });
+  }
+
+  private async loadProductFromCache(id: number, loading: HTMLIonLoadingElement): Promise<void> {
+    await loading.dismiss();
+
+    try {
+      const cached = await this.dexieService.getCachedProductById(id);
+      if (cached) {
+        this.product = cached;
+        this.profit = cached.sellingPrice - cached.purchasePrice;
         const toast = await this.toastCtrl.create({
-          message: 'Gagal memuat detail produk.',
+          message: 'Menampilkan detail produk dari cache offline.',
+          duration: 2200,
+          color: 'warning',
+          position: 'top'
+        });
+        await toast.present();
+      } else {
+        this.product = undefined;
+        const toast = await this.toastCtrl.create({
+          message: 'Gagal memuat detail produk (tidak tersedia di cache offline).',
           duration: 3000,
           color: 'danger',
           position: 'top'
         });
         await toast.present();
-        this.cdr.markForCheck();
-        this.cdr.detectChanges();
       }
-    });
+    } catch (err) {
+      console.error(err);
+      this.product = undefined;
+    }
+
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 
   async addToCart() {

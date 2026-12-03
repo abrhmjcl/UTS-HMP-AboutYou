@@ -1,4 +1,4 @@
-import { Component, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnDestroy, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import * as L from 'leaflet';
 
 interface StoreBranch {
@@ -16,12 +16,25 @@ interface StoreBranch {
   selector: 'app-branches-map',
   templateUrl: './branches-map.page.html',
   styleUrls: ['./branches-map.page.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
 export class BranchesMapPage implements OnDestroy {
   private map: L.Map | null = null;
-  private markers: Map<number, L.Marker> = new Map();
+  private markers: { [id: number]: L.Marker } = {};
   isOnline: boolean = navigator.onLine;
+
+  private handleOnline = () => {
+    this.isOnline = true;
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
+  };
+
+  private handleOffline = () => {
+    this.isOnline = false;
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
+  };
 
   branches: StoreBranch[] = [
     {
@@ -46,13 +59,12 @@ export class BranchesMapPage implements OnDestroy {
     }
   ];
 
-  // Ikon custom inline SVG via L.icon() agar tetap tampil sempurna baik online maupun offline
   private storeIcon = L.icon({
     iconUrl:
       'data:image/svg+xml;charset=UTF-8,' +
       encodeURIComponent(
         `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42">
-          <path d="M16 0C7.16 0 0 7.16 0 16c0 12 16 26 16 26s16-14 16-26C32 7.16 24.84 0 16 0z" fill="#059669"/>
+          <path d="M16 0C7.16 0 0 7.16 0 16c0 12 16 26 16 26s16-14 16-26C32 7.16 24.84 0 16 0z" fill="#1b5e20"/>
           <circle cx="16" cy="16" r="6" fill="#ffffff"/>
         </svg>`
       ),
@@ -62,16 +74,8 @@ export class BranchesMapPage implements OnDestroy {
   });
 
   constructor(private cdr: ChangeDetectorRef) {
-    window.addEventListener('online', () => {
-      this.isOnline = true;
-      this.cdr.markForCheck();
-      this.cdr.detectChanges();
-    });
-    window.addEventListener('offline', () => {
-      this.isOnline = false;
-      this.cdr.markForCheck();
-      this.cdr.detectChanges();
-    });
+    window.addEventListener('online', this.handleOnline);
+    window.addEventListener('offline', this.handleOffline);
   }
 
   ionViewDidEnter(): void {
@@ -109,7 +113,7 @@ export class BranchesMapPage implements OnDestroy {
           `${branch.address}<br/>` +
           `<small>Jam Buka: ${branch.hours}</small>`
         );
-      this.markers.set(branch.id, marker);
+      this.markers[branch.id] = marker;
     });
 
     setTimeout(() => {
@@ -120,7 +124,7 @@ export class BranchesMapPage implements OnDestroy {
   focusBranch(branch: StoreBranch): void {
     if (!this.map) return;
     this.map.flyTo([branch.lat, branch.lng], 16);
-    const marker = this.markers.get(branch.id);
+    const marker = this.markers[branch.id];
     if (marker) {
       marker.openPopup();
     }
@@ -132,6 +136,8 @@ export class BranchesMapPage implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    window.removeEventListener('online', this.handleOnline);
+    window.removeEventListener('offline', this.handleOffline);
     if (this.map) {
       this.map.remove();
       this.map = null;

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import Dexie from 'dexie';
 import { Product } from '../models/product.model';
-import { Customer } from '../models/transaction.model';
+import { Customer, Transaction } from '../models/transaction.model';
 import { CartItem } from '../models/cart-item.model';
 
 export interface PendingTransaction {
@@ -11,45 +11,81 @@ export interface PendingTransaction {
   totalAmount: number;
   paymentStatus: string;
   createdAt: string;
-  synced: number; // 0 = menunggu sinkronisasi, 1 = sudah terkirim
+  synced: number;
 }
 
 @Injectable({
   providedIn: 'root'
 })
 export class Dexieservice extends Dexie {
-  productsTable!: Dexie.Table<Product, number>;
-  pendingTransactionsTable!: Dexie.Table<PendingTransaction, number>;
+  productsTable: Dexie.Table<Product, number>;
+  transactionsTable: Dexie.Table<Transaction, number>;
+  pendingTransactionsTable: Dexie.Table<PendingTransaction, number>;
 
   constructor() {
     super('BuMarniPOS_DB');
     this.version(1).stores({
-      productsTable: 'id, name, category, sku, stock, status',
+      productsTable: 'id, name, category, stock',
+      transactionsTable: 'id, transactionId, timestamp',
       pendingTransactionsTable: '++localId, createdAt, synced'
     });
+    this.productsTable = this.table('productsTable');
+    this.transactionsTable = this.table('transactionsTable');
+    this.pendingTransactionsTable = this.table('pendingTransactionsTable');
   }
 
-  /** Simpan seluruh daftar produk terbaru dari server ke IndexedDB */
   async cacheProducts(products: Product[]): Promise<void> {
-    await this.transaction('rw', this.productsTable, async () => {
-      await this.productsTable.clear();
-      if (products && products.length > 0) {
-        await this.productsTable.bulkPut(products);
+    await this.productsTable.clear();
+    if (products && products.length > 0) {
+      for (const product of products) {
+        await this.productsTable.put(product);
       }
-    });
+    }
   }
 
-  /** Ambil seluruh produk dari cache IndexedDB saat offline */
+  async cacheSingleProduct(product: Product): Promise<void> {
+    if (product && product.id) {
+      await this.productsTable.put(product);
+    }
+  }
+
   async getCachedProducts(): Promise<Product[]> {
     return await this.productsTable.toArray();
   }
 
-  /** Ambil 1 detail produk dari cache IndexedDB berdasarkan ID */
   async getCachedProductById(id: number): Promise<Product | undefined> {
     return await this.productsTable.get(id);
   }
 
-  /** Masukkan transaksi checkout ke antrian offline IndexedDB */
+  async decrementCachedStock(items: CartItem[]): Promise<void> {
+    for (const item of items) {
+      const existing = await this.productsTable.get(item.product.id);
+      if (existing) {
+        const nextStock = Math.max(0, existing.stock - item.quantity);
+        await this.productsTable.update(existing.id, { stock: nextStock });
+      }
+    }
+  }
+
+  async cacheTransactions(transactions: Transaction[]): Promise<void> {
+    await this.transactionsTable.clear();
+    if (transactions && transactions.length > 0) {
+      for (const trx of transactions) {
+        if (trx && trx.id !== undefined) {
+          await this.transactionsTable.put(trx);
+        }
+      }
+    }
+  }
+
+  async getCachedTransactions(): Promise<Transaction[]> {
+    return await this.transactionsTable.toArray();
+  }
+
+  async getCachedTransactionById(id: number): Promise<Transaction | undefined> {
+    return await this.transactionsTable.get(id);
+  }
+
   async queueTransaction(tx: PendingTransaction): Promise<number> {
     return await this.pendingTransactionsTable.add({
       ...tx,
@@ -57,7 +93,6 @@ export class Dexieservice extends Dexie {
     });
   }
 
-  /** Ambil semua transaksi yang belum tersinkron ke server */
   async getPendingTransactions(): Promise<PendingTransaction[]> {
     return await this.pendingTransactionsTable
       .where('synced')
@@ -65,7 +100,6 @@ export class Dexieservice extends Dexie {
       .toArray();
   }
 
-  /** Hitung jumlah transaksi yang masih menunggu sinkronisasi */
   async getPendingCount(): Promise<number> {
     return await this.pendingTransactionsTable
       .where('synced')
@@ -73,7 +107,6 @@ export class Dexieservice extends Dexie {
       .count();
   }
 
-  /** Hapus transaksi dari antrian setelah berhasil terkirim ke server */
   async markTransactionSynced(localId: number): Promise<void> {
     await this.pendingTransactionsTable.delete(localId);
   }

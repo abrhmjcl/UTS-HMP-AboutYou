@@ -1,7 +1,8 @@
-import { Component, OnInit, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { LoadingController, ToastController } from '@ionic/angular/lazy';
 import { TransactionService } from '../../services/transaction.service';
+import { Dexieservice } from '../../services/dexie.service';
 import { Transaction } from '../../models/transaction.model';
 
 @Component({
@@ -11,23 +12,23 @@ import { Transaction } from '../../models/transaction.model';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class TransactionDetailPage implements OnInit {
+export class TransactionDetailPage {
   transaction: Transaction | undefined;
 
   constructor(
     private route: ActivatedRoute,
     private transactionService: TransactionService,
+    private dexieService: Dexieservice,
     private loadingCtrl: LoadingController,
     private toastCtrl: ToastController,
     private cdr: ChangeDetectorRef
   ) { }
 
-  ngOnInit() {
-    this.route.params.subscribe(params => {
-      if (params['id']) {
-        this.loadDetail(+params['id']);
-      }
-    });
+  ionViewWillEnter() {
+    const idParam = this.route.snapshot.paramMap.get('id');
+    if (idParam) {
+      this.loadDetail(parseInt(idParam, 10));
+    }
   }
 
   async loadDetail(id: number) {
@@ -36,6 +37,11 @@ export class TransactionDetailPage implements OnInit {
       spinner: 'circles'
     });
     await loading.present();
+
+    if (!navigator.onLine) {
+      await this.loadFromCache(id, loading);
+      return;
+    }
 
     this.transactionService.getTransactionById(id).subscribe({
       next: async (data) => {
@@ -46,17 +52,23 @@ export class TransactionDetailPage implements OnInit {
       },
       error: async (err) => {
         console.error(err);
-        await loading.dismiss();
-        const toast = await this.toastCtrl.create({
-          message: 'Gagal memuat detail transaksi.',
-          duration: 3000,
-          color: 'danger',
-          position: 'top'
-        });
-        await toast.present();
-        this.cdr.markForCheck();
-        this.cdr.detectChanges();
+        await this.loadFromCache(id, loading);
       }
     });
+  }
+
+  private async loadFromCache(id: number, loading: HTMLIonLoadingElement): Promise<void> {
+    await loading.dismiss();
+    const cached = await this.dexieService.getCachedTransactionById(id);
+    this.transaction = cached;
+    const toast = await this.toastCtrl.create({
+      message: cached ? 'Menampilkan detail transaksi dari cache offline.' : 'Gagal memuat detail transaksi.',
+      duration: 2500,
+      color: cached ? 'warning' : 'danger',
+      position: 'top'
+    });
+    await toast.present();
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
   }
 }
