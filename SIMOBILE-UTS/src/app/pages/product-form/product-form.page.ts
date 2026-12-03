@@ -232,6 +232,8 @@ export class ProductFormPage implements OnInit {
             position: 'top'
           });
           await toast.present();
+          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         }
       },
       error: async (err) => {
