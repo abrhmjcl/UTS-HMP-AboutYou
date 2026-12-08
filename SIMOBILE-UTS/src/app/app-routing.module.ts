@@ -45,6 +45,10 @@ const routes: Routes = [
     path: 'branches-map',
     loadChildren: () => import('./pages/branches-map/branches-map.module').then( m => m.BranchesMapPageModule)
   },
+  {
+    path: 'offline',
+    loadChildren: () => import('./pages/offline-fallback/offline-fallback.module').then( m => m.OfflineFallbackPageModule)
+  },
   
   
 ];

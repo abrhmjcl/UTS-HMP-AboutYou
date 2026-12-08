@@ -1,0 +1,41 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-title>Status Koneksi</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="offline-container">
+    <div class="icon-badge">
+      <ion-icon
+        [name]="isOnline ? 'cloud-done-outline' : 'cloud-offline-outline'"
+        [color]="isOnline ? 'success' : 'warning'"
+      ></ion-icon>
+    </div>
+
+    <h2>{{ isOnline ? 'Koneksi Tersedia!' : 'Anda Sedang Offline' }}</h2>
+    <p>
+      {{
+        isOnline
+          ? 'Jaringan internet sudah pulih. Tekan tombol di bawah untuk kembali ke daftar produk.'
+          : 'Tidak dapat terhubung ke server Bu Marni dan belum ada cache produk tersimpan di perangkat ini.'
+      }}
+    </p>
+
+    <ion-button expand="block" color="primary" (click)="retryConnection()" [disabled]="checking">
+      <ion-icon name="refresh-outline" slot="start"></ion-icon>
+      {{ checking ? 'Memeriksa...' : 'Coba Muat Ulang Koneksi' }}
+    </ion-button>
+
+    <ion-button
+      expand="block"
+      fill="outline"
+      color="medium"
+      class="ion-margin-top"
+      (click)="goToCachedProducts()"
+    >
+      <ion-icon [name]="hasCachedProducts || isOnline ? 'cube-outline' : 'location-outline'" slot="start"></ion-icon>
+      {{ hasCachedProducts || isOnline ? 'Buka Produk Offline' : 'Lihat Alamat Cabang' }}
+    </ion-button>
+  </div>
+</ion-content>

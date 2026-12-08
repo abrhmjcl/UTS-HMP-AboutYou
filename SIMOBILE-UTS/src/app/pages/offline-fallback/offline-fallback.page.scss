@@ -1,0 +1,40 @@
+.offline-container {
+    min-height: 75vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    max-width: 380px;
+    margin: 0 auto;
+  
+    .icon-badge {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: rgba(var(--ion-color-warning-rgb), 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+  
+      ion-icon {
+        font-size: 48px;
+      }
+    }
+  
+    h2 {
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+  
+    p {
+      color: var(--ion-color-medium);
+      line-height: 1.5;
+      margin-bottom: 28px;
+    }
+  
+    ion-button {
+      width: 100%;
+    }
+  }

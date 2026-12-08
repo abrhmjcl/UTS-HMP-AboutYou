@@ -21,7 +21,13 @@
                         ],
                         "tsConfig": "tsconfig.app.json",
                         "inlineStyleLanguage": "scss",
-                        "assets": [{
+                        "assets": [
+                            {
+                                "glob": "**/*",
+                                "input": "public",
+                                "output": "."
+                            },
+                            {
                                 "glob": "**/*",
                                 "input": "src/assets",
                                 "output": "assets"
@@ -36,7 +42,9 @@
                             "src/global.scss",
                             "src/theme/variables.scss"
                         ],
-                        "scripts": []
+                        "scripts": [],
+                        "serviceWorker": true,
+                        "ngswConfigPath": "ngsw-config.json"
                     },
                     "configurations": {
                         "production": {
@@ -55,7 +63,9 @@
                                 "replace": "src/environments/environment.ts",
                                 "with": "src/environments/environment.prod.ts"
                             }],
-                            "outputHashing": "all"
+                            "outputHashing": "all",
+                            "serviceWorker": true,
+                            "ngswConfigPath": "ngsw-config.json"
                         },
                         "development": {
                             "buildOptimizer": false,
