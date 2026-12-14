@@ -30,7 +30,14 @@
                     <ion-icon name="receipt-outline" slot="start"></ion-icon>
                     <ion-label>Riwayat Transaksi</ion-label>
                 </ion-item>
-              </ion-menu-toggle>
+            </ion-menu-toggle>
+
+            <ion-menu-toggle auto-hide="true">
+                <ion-item routerLink="/tabs/branches" routerLinkActive="selected" routerDirection="root" lines="none" detail="false">
+                    <ion-icon name="location-outline" slot="start"></ion-icon>
+                    <ion-label>Lokasi Cabang</ion-label>
+                </ion-item>
+            </ion-menu-toggle>
         </ion-list>
 
         <ion-list>
@@ -58,13 +65,6 @@
                     <ion-label color="danger">Logout</ion-label>
                 </ion-item>
             </ion-menu-toggle>
-
-            <ion-menu-toggle auto-hide="false">
-                <ion-item routerLink="/tabs/branches" routerDirection="root" lines="none" detail="false">
-                  <ion-icon slot="start" name="location-outline"></ion-icon>
-                  <ion-label>Lokasi Cabang</ion-label>
-                </ion-item>
-              </ion-menu-toggle>
         </ion-list>
     </ion-content>
 </ion-menu>
