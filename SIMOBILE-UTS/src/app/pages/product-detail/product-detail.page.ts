@@ -144,6 +144,18 @@ export class ProductDetailPage {
 
   async deleteProduct() {
     if (!this.product) return;
+
+    if (!navigator.onLine) {
+      const toast = await this.toastCtrl.create({
+        message: 'Mode Offline: Menghapus produk dari server membutuhkan koneksi internet.',
+        duration: 3000,
+        color: 'warning',
+        position: 'top'
+      });
+      await toast.present();
+      return;
+    }
+
     const loading = await this.loadingCtrl.create({
       message: 'Menghapus produk...',
       spinner: 'circles'
@@ -170,6 +182,8 @@ export class ProductDetailPage {
             position: 'top'
           });
           await toast.present();
+          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         }
       },
       error: async (err) => {
@@ -182,9 +196,12 @@ export class ProductDetailPage {
           position: 'top'
         });
         await toast.present();
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       }
     });
   }
+
 
   onImageError(event: any) {
     event.target.src = 'assets/images/default-product.png';

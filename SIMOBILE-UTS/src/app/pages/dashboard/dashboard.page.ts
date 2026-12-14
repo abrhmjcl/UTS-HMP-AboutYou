@@ -63,6 +63,15 @@ export class DashboardPage {
         const cachedProducts = await this.dexieService.getCachedProducts();
         this.totalProducts = cachedProducts.length;
         finishRefresh();
+        if (cachedProducts.length === 0) {
+          const toast = await this.toastCtrl.create({
+            message: 'Gagal memuat data produk dari server.',
+            duration: 2500,
+            color: 'warning',
+            position: 'top'
+          });
+          await toast.present();
+        }
       }
     });
 

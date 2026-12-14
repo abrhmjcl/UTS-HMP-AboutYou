@@ -159,7 +159,7 @@ export class CartPage {
 
     const customerPayload: Customer = this.customerName.trim()
       ? {
-        id: 0, // Di new_transaction.php, id=0 + customerName terisi akan otomatis insert ke simobile_customers
+        id: 0,
         name: this.customerName.trim(),
         phone: this.customerPhone.trim() || '-',
         address: this.customerAddress.trim() || 'Surabaya'

@@ -5,6 +5,8 @@ import { LoadingController, ToastController } from '@ionic/angular/lazy';
 import { CameraSource } from '@capacitor/camera';
 import { ProductService } from '../../services/product.service';
 import { PhotoService } from '../../services/photo.service';
+import { Dexieservice } from '../../services/dexie.service';
+import { Product } from '../../models/product.model';
 
 @Component({
   selector: 'app-product-form',
@@ -26,6 +28,7 @@ export class ProductFormPage implements OnInit {
     private fb: FormBuilder,
     private productService: ProductService,
     private photoService: PhotoService,
+    private dexieService: Dexieservice,
     private route: ActivatedRoute,
     private router: Router,
     private loadingCtrl: LoadingController,
@@ -73,7 +76,45 @@ export class ProductFormPage implements OnInit {
     return this.productForm.controls;
   }
 
+  private applyProductToForm(product: Product): void {
+    this.productForm.patchValue({
+      name: product.name,
+      category: product.category,
+      description: product.description,
+      purchasePrice: product.purchasePrice,
+      sellingPrice: product.sellingPrice,
+      stock: product.stock,
+      imageUrl: product.imageUrl
+    });
+    this.selectedPhotoPreview = product.imageUrl || null;
+  }
+
   async loadProductForEdit(id: number) {
+    if (!navigator.onLine) {
+      const cached = await this.dexieService.getCachedProductById(id);
+      if (cached) {
+        this.applyProductToForm(cached);
+        const toast = await this.toastCtrl.create({
+          message: 'Mode Offline: Data produk dimuat dari cache lokal (simpan perubahan membutuhkan internet).',
+          duration: 3000,
+          color: 'warning',
+          position: 'top'
+        });
+        await toast.present();
+      } else {
+        const toast = await this.toastCtrl.create({
+          message: 'Mode Offline: Data produk tidak tersedia di cache lokal.',
+          duration: 3000,
+          color: 'danger',
+          position: 'top'
+        });
+        await toast.present();
+      }
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+      return;
+    }
+
     const loading = await this.loadingCtrl.create({
       message: 'Memuat data produk...',
       spinner: 'circles'
@@ -83,16 +124,8 @@ export class ProductFormPage implements OnInit {
     this.productService.getProductById(id).subscribe({
       next: async (product) => {
         if (product) {
-          this.productForm.patchValue({
-            name: product.name,
-            category: product.category,
-            description: product.description,
-            purchasePrice: product.purchasePrice,
-            sellingPrice: product.sellingPrice,
-            stock: product.stock,
-            imageUrl: product.imageUrl
-          });
-          this.selectedPhotoPreview = product.imageUrl || null;
+          this.applyProductToForm(product);
+          await this.dexieService.cacheSingleProduct(product);
         }
         await loading.dismiss();
         this.cdr.markForCheck();
@@ -101,13 +134,25 @@ export class ProductFormPage implements OnInit {
       error: async (err) => {
         console.error(err);
         await loading.dismiss();
-        const toast = await this.toastCtrl.create({
-          message: 'Gagal memuat data produk untuk diedit.',
-          duration: 3000,
-          color: 'danger',
-          position: 'top'
-        });
-        await toast.present();
+        const cached = await this.dexieService.getCachedProductById(id);
+        if (cached) {
+          this.applyProductToForm(cached);
+          const toast = await this.toastCtrl.create({
+            message: 'Server tidak terjangkau: Data produk dimuat dari cache lokal.',
+            duration: 3000,
+            color: 'warning',
+            position: 'top'
+          });
+          await toast.present();
+        } else {
+          const toast = await this.toastCtrl.create({
+            message: 'Gagal memuat data produk untuk diedit.',
+            duration: 3000,
+            color: 'danger',
+            position: 'top'
+          });
+          await toast.present();
+        }
         this.cdr.markForCheck();
         this.cdr.detectChanges();
       }
@@ -115,6 +160,17 @@ export class ProductFormPage implements OnInit {
   }
 
   async selectProductPhoto() {
+    if (!navigator.onLine) {
+      const toast = await this.toastCtrl.create({
+        message: 'Mode Offline: Unggah foto produk ke server membutuhkan koneksi internet.',
+        duration: 3000,
+        color: 'warning',
+        position: 'top'
+      });
+      await toast.present();
+      return;
+    }
+
     const captured = await this.photoService.getPhoto(CameraSource.Prompt);
     if (!captured) {
       return;
@@ -191,6 +247,19 @@ export class ProductFormPage implements OnInit {
   async onSubmit() {
     if (this.productForm.invalid || this.isUploadingImage) {
       this.productForm.markAllAsTouched();
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+      return;
+    }
+
+    if (!navigator.onLine) {
+      const toast = await this.toastCtrl.create({
+        message: 'Mode Offline: Tambah atau ubah master produk membutuhkan koneksi internet.',
+        duration: 3000,
+        color: 'warning',
+        position: 'top'
+      });
+      await toast.present();
       return;
     }
 
@@ -246,6 +315,8 @@ export class ProductFormPage implements OnInit {
           position: 'top'
         });
         await toast.present();
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
       }
     });
   }
