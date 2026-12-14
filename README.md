@@ -36,19 +36,3 @@ npm run build
 # 4. Jalankan demo PWA & uji Mode Offline di browser
 npx http-server -p 8080 -c-1 www
 
----
-
-## BAGIAN 6: CHECKLIST VERIFIKASI BUILD & SOP DEMO LIVE OFFLINE
-
-### 6.1 Verifikasi Sebelum Demo (Terminal Project)
-Setelah seluruh perbaikan diterapkan ke `SIMOBILE-UTS`, jalankan perintah berikut untuk memastikan **0 error TypeScript / template / bundle**:
-
-```powershell
-# 1. Cek kompilasi TypeScript + Angular strictTemplates
-npx ngc -p tsconfig.app.json --noEmit
-
-# 2. Build production PWA (termasuk Service Worker)
-npm run build
-
-# 3. Serve hasil build www/ melalui HTTP statis
-npx http-server -p 8080 -c-1 www
