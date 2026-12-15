@@ -42,7 +42,7 @@
 
   <ion-grid *ngIf="filteredProducts.length > 0">
     <ion-row>
-      <ion-col size="6" size-md="4" size-lg="3" *ngFor="let product of filteredProducts; trackBy: trackByProductId">
+      <ion-col size="6" size-md="4" size-lg="3" *ngFor="let product of filteredProducts">
         <app-product-card [product]="product" (addToCartEvent)="handleAddToCart($event)"
           (viewDetailEvent)="handleViewDetail($event)">
         </app-product-card>

@@ -25,49 +25,48 @@
       display: block;
     }
   }
-}
 
-ion-card-header {
-  padding-bottom: 8px;
+  ion-card-header {
+    padding-bottom: 8px;
 
-  ion-card-title {
-    font-size: 1.1rem;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  ion-card-subtitle {
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--ion-color-medium);
-  }
-}
-
-ion-card-content {
-  .price-stock {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-
-    .price {
+    ion-card-title {
       font-size: 1.1rem;
-      font-weight: bold;
-      color: var(--ion-color-success);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .stock {
-      font-size: 0.85rem;
-      font-weight: 500;
+    ion-card-subtitle {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--ion-color-medium);
     }
   }
 
-  .add-to-cart-btn {
-    margin-top: 10px;
-    --border-radius: 8px;
+  ion-card-content {
+    .price-stock {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+
+      .price {
+        font-size: 1.1rem;
+        font-weight: bold;
+        color: var(--ion-color-success);
+      }
+
+      .stock {
+        font-size: 0.85rem;
+        font-weight: 500;
+      }
+    }
+
+    .add-to-cart-btn {
+      margin-top: 10px;
+      --border-radius: 8px;
+    }
   }
-}
 }
