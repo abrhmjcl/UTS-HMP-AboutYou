@@ -8,11 +8,11 @@ export const fadeInProductsAnimation = (animationCtrl: AnimationController) => {
   cards.forEach((card, index) => {
     const anim = animationCtrl.create()
       .addElement(card as HTMLElement)
-      .duration(500)
-      .delay(index * 100)
+      .duration(300)
+      .delay(Math.min(index, 4) * 50)
       .iterations(1)
       .keyframes([
-        { offset: 0, opacity: '0', transform: 'translateY(20px)' },
+        { offset: 0, opacity: '0', transform: 'translateY(12px)' },
         { offset: 1, opacity: '1', transform: 'translateY(0)' }
       ]);
 

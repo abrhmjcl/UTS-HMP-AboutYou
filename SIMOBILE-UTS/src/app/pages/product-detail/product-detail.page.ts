@@ -173,7 +173,7 @@ export class ProductDetailPage {
             position: 'top'
           });
           await toast.present();
-          this.router.navigate(['/tabs/products']);
+          this.router.navigate(['/tabs/products'], { queryParams: { refresh: Date.now() } });
         } else {
           const toast = await this.toastCtrl.create({
             message: res.message || 'Gagal menghapus produk.',

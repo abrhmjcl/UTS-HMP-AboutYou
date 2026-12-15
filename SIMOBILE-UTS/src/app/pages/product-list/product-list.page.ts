@@ -1,5 +1,5 @@
-﻿import { Component, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
-import { Router } from '@angular/router';
+﻿import { Component, OnInit, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ProductService } from '../../services/product.service';
 import { CartService } from '../../services/cart.service';
 import { Product } from '../../models/product.model';
@@ -14,15 +14,17 @@ import { Dexieservice } from '../../services/dexie.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false,
 })
-export class ProductListPage {
+export class ProductListPage implements OnInit {
   products: Product[] = [];
   filteredProducts: Product[] = [];
   searchTerm: string = '';
   isOfflineMode: boolean = false;
+  private isFetching: boolean = false;
 
   constructor(
     private productService: ProductService,
     private cartService: CartService,
+    private route: ActivatedRoute,
     private router: Router,
     private animationCtrl: AnimationController,
     private loadingCtrl: LoadingController,
@@ -31,11 +33,22 @@ export class ProductListPage {
     private dexieService: Dexieservice
   ) { }
 
+  ngOnInit() {
+    this.route.queryParams.subscribe(() => {
+      this.loadProducts();
+    });
+  }
+
   ionViewWillEnter() {
     this.loadProducts();
   }
 
   async loadProducts(refresher?: any) {
+    if (this.isFetching && !refresher) {
+      return;
+    }
+    this.isFetching = true;
+
     let loading: HTMLIonLoadingElement | null = null;
     if (!refresher) {
       loading = await this.loadingCtrl.create({
@@ -47,6 +60,7 @@ export class ProductListPage {
 
     if (!navigator.onLine) {
       await this.loadProductsFromCache(loading, refresher, 'Mode Offline: Menampilkan katalog dari IndexedDB.');
+      this.isFetching = false;
       return;
     }
 
@@ -54,10 +68,13 @@ export class ProductListPage {
       next: async (data) => {
         this.products = data || [];
         this.isOfflineMode = false;
-        await this.dexieService.cacheProducts(this.products);
         this.filterProducts();
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+        await this.dexieService.cacheProducts(this.products);
         if (loading) await loading.dismiss();
         if (refresher?.target) refresher.target.complete();
+        this.isFetching = false;
         this.cdr.markForCheck();
         this.cdr.detectChanges();
         fadeInProductsAnimation(this.animationCtrl);
@@ -65,6 +82,7 @@ export class ProductListPage {
       error: async (err) => {
         console.error(err);
         await this.loadProductsFromCache(loading, refresher, 'Gagal konek ke server. Menampilkan katalog cache offline.');
+        this.isFetching = false;
       }
     });
   }

@@ -8,13 +8,22 @@ import { Product } from '../../models/product.model';
   standalone: false,
 })
 export class ProductCardComponent {
-  @Input() product!: Product;
+  private _product!: Product;
   @Output() addToCartEvent = new EventEmitter<Product>();
   @Output() viewDetailEvent = new EventEmitter<number>();
   imageError: boolean = false;
 
-  constructor() { }
+  @Input()
+  set product(value: Product) {
+    this._product = value;
+    this.imageError = false;
+  }
 
+  get product(): Product {
+    return this._product;
+  }
+
+  constructor() { }
 
   onAddToCart(event: Event) {
     event.stopPropagation();
@@ -26,14 +35,14 @@ export class ProductCardComponent {
   }
 
   get defaultImage(): string {
-  if (this.imageError) return 'assets/images/default-product.png';
-  
-  return this.product.imageUrl && this.product.imageUrl.trim() !== ''
-    ? this.product.imageUrl
-    : 'assets/images/default-product.png';
+    if (this.imageError) return 'assets/images/default-product.png';
+
+    return this.product.imageUrl && this.product.imageUrl.trim() !== ''
+      ? this.product.imageUrl
+      : 'assets/images/default-product.png';
   }
 
   onImageError() {
-  this.imageError = true;
+    this.imageError = true;
   }
 }
