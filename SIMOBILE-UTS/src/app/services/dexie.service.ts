@@ -35,17 +35,18 @@ export class Dexieservice extends Dexie {
   }
 
   async cacheProducts(products: Product[]): Promise<void> {
-    await this.productsTable.clear();
-    if (products && products.length > 0) {
-      for (const product of products) {
-        await this.productsTable.put(product);
+    const list = (products || []).map(p => ({ ...p, id: Number(p.id) }));
+    await this.transaction('rw', this.productsTable, async () => {
+      await this.productsTable.clear();
+      if (list.length > 0) {
+        await this.productsTable.bulkPut(list);
       }
-    }
+    });
   }
 
   async cacheSingleProduct(product: Product): Promise<void> {
-    if (product && product.id) {
-      await this.productsTable.put(product);
+    if (product && product.id !== undefined) {
+      await this.productsTable.put({ ...product, id: Number(product.id) });
     }
   }
 
@@ -54,15 +55,20 @@ export class Dexieservice extends Dexie {
   }
 
   async getCachedProductById(id: number): Promise<Product | undefined> {
-    return await this.productsTable.get(id);
+    return await this.productsTable.get(Number(id));
+  }
+
+  async removeCachedProduct(id: number): Promise<void> {
+    await this.productsTable.delete(Number(id));
   }
 
   async decrementCachedStock(items: CartItem[]): Promise<void> {
     for (const item of items) {
-      const existing = await this.productsTable.get(item.product.id);
+      const productId = Number(item.product.id);
+      const existing = await this.productsTable.get(productId);
       if (existing) {
-        const nextStock = Math.max(0, existing.stock - item.quantity);
-        await this.productsTable.update(existing.id, { stock: nextStock });
+        const nextStock = Math.max(0, Number(existing.stock) - Number(item.quantity));
+        await this.productsTable.update(productId, { stock: nextStock });
       }
     }
   }

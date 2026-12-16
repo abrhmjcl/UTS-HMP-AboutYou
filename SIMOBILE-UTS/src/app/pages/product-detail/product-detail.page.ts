@@ -162,10 +162,19 @@ export class ProductDetailPage {
     });
     await loading.present();
 
-    this.productService.deleteProduct(this.product.id).subscribe({
+    const deletedId = this.product.id;
+
+    this.productService.deleteProduct(deletedId).subscribe({
       next: async (res: any) => {
         await loading.dismiss();
-        if (res.result === 'success') {
+        if (res && res.result === 'success') {
+          try {
+            await this.dexieService.removeCachedProduct(deletedId);
+          } catch (e) {
+            console.error(e);
+          }
+          this.cartService.removeFromCart(deletedId);
+
           const toast = await this.toastCtrl.create({
             message: 'Produk berhasil dihapus dari database!',
             duration: 2000,
@@ -176,7 +185,7 @@ export class ProductDetailPage {
           this.router.navigate(['/tabs/products'], { queryParams: { refresh: Date.now() } });
         } else {
           const toast = await this.toastCtrl.create({
-            message: res.message || 'Gagal menghapus produk.',
+            message: res?.message || 'Gagal menghapus produk.',
             duration: 3000,
             color: 'danger',
             position: 'top'

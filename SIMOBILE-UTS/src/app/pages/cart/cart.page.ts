@@ -179,7 +179,12 @@ export class CartPage {
     this.transactionService.createTransaction(customerPayload, this.cartItems, this.cartTotal, 'PAID').subscribe({
       next: async (res: any) => {
         await loading.dismiss();
-        if (res.result === 'success') {
+        if (res && res.result === 'success') {
+          try {
+            await this.dexieService.decrementCachedStock(this.cartItems);
+          } catch (e) {
+            console.error(e);
+          }
           this.cartService.clearCart();
           this.customerName = '';
           this.customerPhone = '';
@@ -195,7 +200,7 @@ export class CartPage {
           this.router.navigate(['/tabs/transactions']);
         } else {
           const toast = await this.toastCtrl.create({
-            message: res.message || 'Gagal menyimpan transaksi.',
+            message: res?.message || 'Gagal menyimpan transaksi.',
             duration: 3000,
             color: 'danger',
             position: 'top'

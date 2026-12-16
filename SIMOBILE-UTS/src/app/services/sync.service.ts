@@ -62,13 +62,23 @@ export class SyncService {
     }
 
     this.isSyncing = true;
-    const pendingList = await this.dexieService.getPendingTransactions();
-    this.processQueue(pendingList, 0, 0);
+    try {
+      const pendingList = await this.dexieService.getPendingTransactions();
+      this.processQueue(pendingList, 0, 0, 0);
+    } catch (err) {
+      console.error('Gagal membaca antrean sinkronisasi:', err);
+      this.isSyncing = false;
+    }
   }
 
-  private processQueue(pendingList: PendingTransaction[], index: number, syncedSuccess: number): void {
+  private processQueue(
+    pendingList: PendingTransaction[],
+    index: number,
+    syncedSuccess: number,
+    rejectedCount: number
+  ): void {
     if (index >= pendingList.length) {
-      this.refreshCachesAfterSync(syncedSuccess);
+      this.refreshCachesAfterSync(syncedSuccess, rejectedCount);
       return;
     }
 
@@ -79,45 +89,62 @@ export class SyncService {
         next: async (res: any) => {
           if (res && res.result === 'success') {
             if (pending.localId !== undefined) {
-              await this.dexieService.markTransactionSynced(pending.localId);
+              try {
+                await this.dexieService.markTransactionSynced(pending.localId);
+              } catch (e) {
+                console.error(e);
+              }
             }
-            this.processQueue(pendingList, index + 1, syncedSuccess + 1);
+            this.processQueue(pendingList, index + 1, syncedSuccess + 1, rejectedCount);
           } else {
             console.error('Server menolak transaksi offline ID:', pending.localId, res?.message);
-            this.processQueue(pendingList, index + 1, syncedSuccess);
+            this.processQueue(pendingList, index + 1, syncedSuccess, rejectedCount + 1);
           }
         },
         error: (err) => {
           console.error('Gagal sync transaksi lokal ID:', pending.localId, err);
-          this.processQueue(pendingList, index + 1, syncedSuccess);
+          this.processQueue(pendingList, index + 1, syncedSuccess, rejectedCount);
         }
       });
   }
 
-  private refreshCachesAfterSync(syncedSuccess: number): void {
+  private refreshCachesAfterSync(syncedSuccess: number, rejectedCount: number): void {
     this.productService.getAllProducts().subscribe({
       next: async (freshProducts) => {
-        await this.dexieService.cacheProducts(freshProducts || []);
+        try {
+          await this.dexieService.cacheProducts(freshProducts || []);
+        } catch (err) {
+          console.warn('Gagal update cache produk saat sync:', err);
+        }
         this.transactionService.getAllTransactions().subscribe({
           next: async (freshTrx) => {
-            await this.dexieService.cacheTransactions(freshTrx || []);
-            await this.finishSync(syncedSuccess);
+            try {
+              await this.dexieService.cacheTransactions(freshTrx || []);
+            } catch (err) {
+              console.warn('Gagal update cache transaksi saat sync:', err);
+            }
+            await this.finishSync(syncedSuccess, rejectedCount);
           },
           error: async () => {
-            await this.finishSync(syncedSuccess);
+            await this.finishSync(syncedSuccess, rejectedCount);
           }
         });
       },
       error: async (err) => {
         console.warn('Gagal refresh cache produk saat sync:', err);
-        await this.finishSync(syncedSuccess);
+        await this.finishSync(syncedSuccess, rejectedCount);
       }
     });
   }
 
-  private async finishSync(syncedSuccess: number): Promise<void> {
-    await this.refreshPendingCount();
-    this.isSyncing = false;
+  private async finishSync(syncedSuccess: number, rejectedCount: number): Promise<void> {
+    try {
+      await this.refreshPendingCount();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      this.isSyncing = false;
+    }
 
     if (this.onSyncFinishedCallback) {
       this.onSyncFinishedCallback();
@@ -127,6 +154,13 @@ export class SyncService {
       await this.showToast(
         `${syncedSuccess} transaksi offline berhasil disinkronkan ke server!`,
         'success'
+      );
+    }
+
+    if (rejectedCount > 0) {
+      await this.showToast(
+        `${rejectedCount} transaksi offline ditolak server (periksa ketersediaan stok).`,
+        'danger'
       );
     }
   }
